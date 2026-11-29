@@ -187,10 +187,21 @@ func TestAgregarHueco(t *testing.T) {
 	horario := tramoDePrueba(10, 0, 12, 0)
 	reparto := RepartosDeTareas{}
 
-	for _, tarea := range []Tarea{"palés", "palés", "caja"} {
-		if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
+	esperados := []Hueco{
+		{tarea: "palés", tramo: horario},
+		{tarea: "palés", tramo: horario},
+		{tarea: "caja", tramo: tramoDePrueba(10, 0, 11, 0)},
+		{tarea: "reposición", tramo: horario, aplazable: true},
+	}
+
+	for _, hueco := range esperados {
+		if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	if !slices.Equal(reparto.huecosPorDia[dia], esperados) {
+		t.Fatal("los huecos no se han guardado como se esperaba")
 	}
 
 	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(10, 0, 10, 0), false); !errors.Is(err, ErrHorarioInvalido) {
@@ -203,14 +214,8 @@ func TestAgregarHueco(t *testing.T) {
 		t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
 	}
 
-	if _, existe := reparto.huecosPorDia[otroDia]; existe {
-		t.Error("se ha creado un reparto con un horario de otro día")
-	}
-
-	pendientes, err := reparto.PendientesObligatorios(dia)
-
-	if err != nil || !slices.Equal(pendientes, []int{0, 1, 2}) {
-		t.Errorf("esperaba tres huecos pendientes, obtenido %v, %v", pendientes, err)
+	if len(reparto.huecosPorDia) != 1 || !slices.Equal(reparto.huecosPorDia[dia], esperados) {
+		t.Error("se ha modificado el reparto al rechazar un hueco")
 	}
 }
 

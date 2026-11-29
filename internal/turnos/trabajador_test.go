@@ -28,8 +28,9 @@ func TestDisponibilidadCompleta(t *testing.T) {
 		{
 			"tramos repetidos",
 			[]TramoHorario{
-				tramoDePrueba(10, 0, 11, 0),
-				tramoDePrueba(10, 0, 11, 0),
+				tramoDePrueba(10, 0, 10, 30),
+				tramoDePrueba(10, 0, 10, 30),
+				tramoDePrueba(10, 30, 11, 0),
 			},
 			true,
 		},

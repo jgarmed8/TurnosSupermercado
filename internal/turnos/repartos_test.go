@@ -27,6 +27,10 @@ func TestAsignar(t *testing.T) {
 
 	ana := trabajadorDePrueba("Ana", horario, "caja", "palés")
 	luis := trabajadorDePrueba("Luis", horario, "palés")
+	luis.disponibilidad = []TramoHorario{
+		tramoDePrueba(10, 0, 11, 0),
+		tramoDePrueba(11, 0, 12, 0),
+	}
 	eva := trabajadorDePrueba("Eva", horario, "caja")
 	corto := trabajadorDePrueba("Pablo", tramoDePrueba(10, 0, 10, 30), "palés")
 

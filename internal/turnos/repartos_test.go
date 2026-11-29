@@ -222,43 +222,76 @@ func TestRepartoDePales(t *testing.T) {
 	luis := trabajadorDePrueba("Luis", horario, "palés")
 	eva := trabajadorDePrueba("Eva", horario, "caja")
 
-	reparto := RepartosDeTareas{
-		plantilla: &Plantilla{
-			trabajadores: []*Trabajador{ana, luis, eva},
-		},
-		huecosPorDia: map[Dia][]Hueco{
-			dia: {
-				{tarea: "palés", tramo: horario},
-				{tarea: "palés", tramo: horario},
-				{tarea: "caja", tramo: horario},
-				{tarea: "reposición", tramo: horario, aplazable: true},
-			},
-		},
+	casos := []struct {
+		nombre         string
+		trabajadores   []*Trabajador
+		candidatosCaja []*Trabajador
+		trabajadorCaja *Trabajador
+		errorCaja      error
+		pendientes     []int
+	}{
+		{"personal suficiente", []*Trabajador{ana, luis, eva}, []*Trabajador{eva}, eva, nil, nil},
+		{"falta personal", []*Trabajador{ana, luis}, nil, ana, ErrTrabajadorOcupado, []int{2}},
 	}
 
-	for indice, trabajador := range []*Trabajador{ana, luis, eva} {
-		pendientes, err := reparto.PendientesObligatorios(dia)
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			plantilla := Plantilla{}
 
-		if err != nil || !slices.Equal(pendientes, []int{0, 1, 2}[indice:]) {
-			t.Fatalf("pendientes antes de cubrir el hueco %d: %v, %v", indice, pendientes, err)
-		}
+			for _, trabajador := range caso.trabajadores {
+				if !plantilla.agregar(trabajador) {
+					t.Fatal("no se ha podido añadir el trabajador")
+				}
+			}
 
-		if err := reparto.Asignar(dia, indice, trabajador); err != nil {
-			t.Fatal(err)
-		}
+			reparto := RepartosDeTareas{plantilla: &plantilla}
+
+			for _, tarea := range []Tarea{"palés", "palés", "caja"} {
+				if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if err := reparto.AgregarHueco(dia, "reposición", horario, true); err != nil {
+				t.Fatal(err)
+			}
+
+			pasos := []struct {
+				candidatos []*Trabajador
+				trabajador *Trabajador
+				err        error
+				pendientes []int
+			}{
+				{[]*Trabajador{ana, luis}, ana, nil, []int{1, 2}},
+				{[]*Trabajador{luis}, luis, nil, []int{2}},
+				{caso.candidatosCaja, caso.trabajadorCaja, caso.errorCaja, caso.pendientes},
+			}
+
+			for indice, paso := range pasos {
+				candidatos, err := reparto.Candidatos(dia, indice)
+
+				if err != nil || !slices.Equal(candidatos, paso.candidatos) {
+					t.Fatalf("candidatos incorrectos para el hueco %d: %v, %v", indice, candidatos, err)
+				}
+
+				if err := reparto.Asignar(dia, indice, paso.trabajador); !errors.Is(err, paso.err) {
+					t.Fatalf("hueco %d: esperado %v, obtenido %v", indice, paso.err, err)
+				}
+
+				pendientes, err := reparto.PendientesObligatorios(dia)
+
+				if err != nil || !slices.Equal(pendientes, paso.pendientes) {
+					t.Fatalf("pendientes esperados %v, obtenidos %v, error %v", paso.pendientes, pendientes, err)
+				}
+			}
+
+			if reparto.huecosPorDia[dia][3].cubiertoPor != nil {
+				t.Error("la reposición debería seguir pendiente")
+			}
+		})
 	}
 
-	pendientes, err := reparto.PendientesObligatorios(dia)
-
-	if err != nil || len(pendientes) != 0 {
-		t.Errorf("quedan huecos obligatorios: %v, %v", pendientes, err)
-	}
-
-	if reparto.huecosPorDia[dia][3].cubiertoPor != nil {
-		t.Error("la reposición debería seguir pendiente")
-	}
-
-	if _, err := reparto.PendientesObligatorios(Dia{2026, time.November, 25}); !errors.Is(err, ErrDiaSinReparto) {
+	if _, err := (RepartosDeTareas{}).PendientesObligatorios(dia); !errors.Is(err, ErrDiaSinReparto) {
 		t.Errorf("esperado día sin reparto, obtenido %v", err)
 	}
 }

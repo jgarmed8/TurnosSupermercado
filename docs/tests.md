@@ -8,6 +8,8 @@ Para hacer las pruebas he usado una copia del código en un directorio temporal.
 
 Las medidas se han hecho en Linux con Go 1.27.4 y Hyperfine 1.18.0, con tres ejecuciones de calentamiento y treinta mediciones. He usado `go test -count=1` para que se ejecuten los tests cada vez.
 
+Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los tests.
+
 ## Biblioteca de aserciones
 
 ### Criterios
@@ -66,8 +68,7 @@ Ginkgo necesita más código para organizar estos mismos casos y tarda casi el d
 - [go test](https://pkg.go.dev/cmd/go): busca, compila y ejecuta los tests de los paquetes.
 - [Ginkgo CLI](https://onsi.github.io/ginkgo/) (2.34.0).
 - [GoConvey CLI](https://github.com/smartystreets/goconvey): inicia un servidor para consultar los resultados desde el navegador. No lo he medido porque necesito que la tarea `test` termine por sí sola.
-
-También he considerado gotestsum, que usa `go test` y cambia la forma de mostrar los resultados.
+- [gotestsum](https://github.com/gotestyourself/gotestsum) (1.13.0): ejecuta los tests con `go test` y muestra un resumen de los resultados.
 
 ### Pruebas
 
@@ -101,13 +102,24 @@ He vuelto a medir los tiempos incluyendo la compilación del binario en cada eje
 
 Con el binario fuera de los fuentes, Ginkgo tarda menos. He intentado hacer lo mismo con el binario de los tests escritos únicamente con `testing`, pero falla porque no reconoce la opción `-ginkgo.seed`.
 
+También he comparado `go test` con gotestsum usando todos los tests del proyecto y manteniendo los fuentes en solo lectura. Con las dos órdenes pasan los tests y obtengo un código de salida 0.
+
+- `go test -count=1 ./...`: 268,6 ± 7,4 ms.
+- `gotestsum -- -count=1 ./...`: 273,2 ± 8,6 ms.
+
+![Comparación con gotestsum](capturas/gotestsum.png)
+
+La diferencia entre las dos órdenes es de 4,6 ms, menor que la desviación de ambas medidas, por lo que no veo una diferencia clara en el tiempo.
+
 ### Elección
 
 Voy a usar `go test ./...` desde Make. Funciona con los fuentes en solo lectura sin tener que configurar otro directorio. Ginkgo ha sido más rápido al ejecutar su propio binario con la compilación externa, pero esa misma forma de ejecución no ha funcionado con los tests escritos únicamente con `testing`.
 
+Con gotestsum tampoco encuentro una diferencia clara de tiempo respecto a `go test`. Su resumen muestra el número de tests ejecutados, pero para comprobar el reparto me basta con la salida de `go test`, que también me permite identificar los casos que fallan con `-v`.
+
 ## F.I.R.S.T.
 
-- Fast: una de las ejecuciones de los tests del proyecto ha tardado 0,003 s según la salida de `go test`. Hyperfine mide la orden completa, incluyendo el trabajo de compilación, enlace y arranque del proceso.
+- Fast: una de las ejecuciones de los tests del proyecto ha tardado 0,003 s según la salida de `go test`.
 - Independent: cada caso de `TestAsignar` prepara sus propios huecos antes de hacer la asignación. He ejecutado los tests diez veces con `go test -shuffle=on -count=10 ./...` y han pasado todas.
 - Repeatable: uso fechas fijas, como el 24 de noviembre de 2026, en lugar de obtener la fecha del sistema.
 - Self-validating: compruebo los resultados y los errores esperados. Por ejemplo, en `TestAsignar` también compruebo que una asignación rechazada no modifica el reparto.

@@ -22,22 +22,16 @@ func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
 	cubiertoHasta := hueco.inicio
 
 	for _, tramo := range tramos {
-		if !tramo.valido() || !tramo.fin.After(cubiertoHasta) {
-			continue
-		}
-
 		if tramo.inicio.After(cubiertoHasta) {
-			return false
+			break
 		}
 
-		cubiertoHasta = tramo.fin
-
-		if !cubiertoHasta.Before(hueco.fin) {
-			return true
+		if tramo.fin.After(cubiertoHasta) {
+			cubiertoHasta = tramo.fin
 		}
 	}
 
-	return false
+	return !cubiertoHasta.Before(hueco.fin)
 }
 
 func (t *Trabajador) puedeRealizar(tarea Tarea) bool {

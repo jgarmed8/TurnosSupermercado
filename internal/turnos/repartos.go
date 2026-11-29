@@ -21,6 +21,26 @@ type RepartosDeTareas struct {
 	huecosPorDia map[Dia][]Hueco
 }
 
+func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario, aplazable bool) error {
+	anio, mes, numero := tramo.inicio.Date()
+
+	if !tramo.valido() || dia != (Dia{anio, mes, numero}) {
+		return ErrHorarioInvalido
+	}
+
+	if r.huecosPorDia == nil {
+		r.huecosPorDia = make(map[Dia][]Hueco)
+	}
+
+	r.huecosPorDia[dia] = append(r.huecosPorDia[dia], Hueco{
+		tarea:     tarea,
+		tramo:     tramo,
+		aplazable: aplazable,
+	})
+
+	return nil
+}
+
 func (r RepartosDeTareas) ocupadoDurante(trabajador *Trabajador, tramo TramoHorario) bool {
 	for _, huecos := range r.huecosPorDia {
 		if slices.ContainsFunc(huecos, func(h Hueco) bool {

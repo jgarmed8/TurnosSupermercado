@@ -182,6 +182,38 @@ func TestOcupadoDurante(t *testing.T) {
 	}
 }
 
+func TestAgregarHueco(t *testing.T) {
+	dia := Dia{2026, time.November, 24}
+	horario := tramoDePrueba(10, 0, 12, 0)
+	reparto := RepartosDeTareas{}
+
+	for _, tarea := range []Tarea{"palés", "palés", "caja"} {
+		if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(10, 0, 10, 0), false); !errors.Is(err, ErrHorarioInvalido) {
+		t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
+	}
+
+	otroDia := Dia{2026, time.November, 25}
+
+	if err := reparto.AgregarHueco(otroDia, "caja", horario, false); !errors.Is(err, ErrHorarioInvalido) {
+		t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
+	}
+
+	if _, existe := reparto.huecosPorDia[otroDia]; existe {
+		t.Error("se ha creado un reparto con un horario de otro día")
+	}
+
+	pendientes, err := reparto.PendientesObligatorios(dia)
+
+	if err != nil || !slices.Equal(pendientes, []int{0, 1, 2}) {
+		t.Errorf("esperaba tres huecos pendientes, obtenido %v, %v", pendientes, err)
+	}
+}
+
 func TestRepartoDePales(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 	horario := tramoDePrueba(10, 0, 12, 0)

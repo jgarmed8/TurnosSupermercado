@@ -204,21 +204,38 @@ func TestAgregarHueco(t *testing.T) {
 	}
 
 	if !slices.Equal(reparto.huecosPorDia[dia], esperados) {
-		t.Fatal("los huecos no se han guardado como se esperaba")
+		t.Errorf("huecos esperados: %+v; obtenidos: %+v", esperados, reparto.huecosPorDia[dia])
+	}
+}
+
+func TestAgregarHuecoInvalido(t *testing.T) {
+	dia := Dia{2026, time.November, 24}
+	horario := tramoDePrueba(10, 0, 12, 0)
+	esperados := []Hueco{{tarea: "palés", tramo: horario}}
+
+	casos := []struct {
+		nombre string
+		dia    Dia
+		tramo  TramoHorario
+	}{
+		{"sin duración", dia, tramoDePrueba(10, 0, 10, 0)},
+		{"otro día", Dia{2026, time.November, 25}, horario},
 	}
 
-	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(10, 0, 10, 0), false); !errors.Is(err, ErrHorarioInvalido) {
-		t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
-	}
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			reparto := RepartosDeTareas{
+				huecosPorDia: map[Dia][]Hueco{dia: slices.Clone(esperados)},
+			}
 
-	otroDia := Dia{2026, time.November, 25}
+			if err := reparto.AgregarHueco(caso.dia, "caja", caso.tramo, false); !errors.Is(err, ErrHorarioInvalido) {
+				t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
+			}
 
-	if err := reparto.AgregarHueco(otroDia, "caja", horario, false); !errors.Is(err, ErrHorarioInvalido) {
-		t.Fatalf("esperado %v, obtenido %v", ErrHorarioInvalido, err)
-	}
-
-	if len(reparto.huecosPorDia) != 1 || !slices.Equal(reparto.huecosPorDia[dia], esperados) {
-		t.Error("se ha modificado el reparto al rechazar un hueco")
+			if len(reparto.huecosPorDia) != 1 || !slices.Equal(reparto.huecosPorDia[dia], esperados) {
+				t.Errorf("el reparto cambió: esperados %v, obtenidos %v", esperados, reparto.huecosPorDia)
+			}
+		})
 	}
 }
 

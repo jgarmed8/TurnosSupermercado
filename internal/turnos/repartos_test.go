@@ -38,41 +38,46 @@ func TestAsignar(t *testing.T) {
 		trabajadores: []*Trabajador{ana, luis, eva, corto},
 	}
 
+	huecosIniciales := []Hueco{
+		{tarea: "caja", tramo: tramoDePrueba(10, 0, 11, 0), cubiertoPor: ana},
+		{tarea: "palés", tramo: horario},
+		{tarea: "palés", tramo: tramoDePrueba(10, 0, 10, 0)},
+		{tarea: "caja", tramo: tramoDePrueba(11, 0, 12, 0)},
+	}
+
+	conLuis := slices.Clone(huecosIniciales)
+	conLuis[1].cubiertoPor = luis
+
+	conAna := slices.Clone(huecosIniciales)
+	conAna[3].cubiertoPor = ana
+
 	casos := []struct {
-		nombre     string
-		dia        Dia
-		indice     int
-		trabajador *Trabajador
-		esperado   error
+		nombre          string
+		dia             Dia
+		indice          int
+		trabajador      *Trabajador
+		esperado        error
+		huecosEsperados []Hueco
 	}{
-		{"asignación válida", dia, 1, luis, nil},
-		{"trabajador ocupado", dia, 1, ana, ErrTrabajadorOcupado},
-		{"tarea no permitida", dia, 1, eva, ErrTareaNoPermitida},
-		{"horario incompleto", dia, 1, corto, ErrSinDisponibilidad},
-		{"ajeno a plantilla", dia, 1, trabajadorDePrueba("Luis", horario, "palés"), ErrTrabajadorAjeno},
-		{"sin trabajador", dia, 1, nil, ErrTrabajadorAjeno},
-		{"hueco cubierto", dia, 0, eva, ErrHuecoCubierto},
-		{"hueco inexistente", dia, 4, luis, ErrHuecoNoExiste},
-		{"índice negativo", dia, -1, luis, ErrHuecoNoExiste},
-		{"día sin reparto", Dia{2026, time.November, 25}, 1, luis, ErrDiaSinReparto},
-		{"horario inválido", dia, 2, luis, ErrHorarioInvalido},
-		{"tarea consecutiva", dia, 3, ana, nil},
+		{"asignación válida", dia, 1, luis, nil, conLuis},
+		{"trabajador ocupado", dia, 1, ana, ErrTrabajadorOcupado, huecosIniciales},
+		{"tarea no permitida", dia, 1, eva, ErrTareaNoPermitida, huecosIniciales},
+		{"horario incompleto", dia, 1, corto, ErrSinDisponibilidad, huecosIniciales},
+		{"ajeno a plantilla", dia, 1, trabajadorDePrueba("Luis", horario, "palés"), ErrTrabajadorAjeno, huecosIniciales},
+		{"sin trabajador", dia, 1, nil, ErrTrabajadorAjeno, huecosIniciales},
+		{"hueco cubierto", dia, 0, eva, ErrHuecoCubierto, huecosIniciales},
+		{"hueco inexistente", dia, 4, luis, ErrHuecoNoExiste, huecosIniciales},
+		{"índice negativo", dia, -1, luis, ErrHuecoNoExiste, huecosIniciales},
+		{"día sin reparto", Dia{2026, time.November, 25}, 1, luis, ErrDiaSinReparto, huecosIniciales},
+		{"horario inválido", dia, 2, luis, ErrHorarioInvalido, huecosIniciales},
+		{"tarea consecutiva", dia, 3, ana, nil, conAna},
 	}
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			huecos := []Hueco{
-				{tarea: "caja", tramo: tramoDePrueba(10, 0, 11, 0), cubiertoPor: ana},
-				{tarea: "palés", tramo: horario},
-				{tarea: "palés", tramo: tramoDePrueba(10, 0, 10, 0)},
-				{tarea: "caja", tramo: tramoDePrueba(11, 0, 12, 0)},
-			}
-
-			esperado := slices.Clone(huecos)
-
 			reparto := RepartosDeTareas{
 				plantilla:    &plantilla,
-				huecosPorDia: map[Dia][]Hueco{dia: huecos},
+				huecosPorDia: map[Dia][]Hueco{dia: slices.Clone(huecosIniciales)},
 			}
 
 			err := reparto.Asignar(caso.dia, caso.indice, caso.trabajador)
@@ -81,12 +86,10 @@ func TestAsignar(t *testing.T) {
 				t.Fatalf("esperado %v, obtenido %v", caso.esperado, err)
 			}
 
-			if caso.esperado == nil {
-				esperado[caso.indice].cubiertoPor = caso.trabajador
-			}
+			obtenidos := reparto.huecosPorDia[dia]
 
-			if !slices.Equal(reparto.huecosPorDia[dia], esperado) {
-				t.Error("el reparto no ha quedado como se esperaba")
+			if !slices.Equal(obtenidos, caso.huecosEsperados) {
+				t.Errorf("huecos esperados: %+v; obtenidos: %+v", caso.huecosEsperados, obtenidos)
 			}
 		})
 	}

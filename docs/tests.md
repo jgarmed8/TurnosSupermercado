@@ -14,7 +14,8 @@ Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los 
 
 ### Criterios
 
-- Qué llamadas necesito para comprobar el resultado de una asignación y el error que devuelve.
+- Que permita comprobar si un trabajador puede realizar una tarea y si una asignación devuelve el error esperado.
+- Cómo se escriben esas comprobaciones con cada opción.
 - Tiempo de ejecución del mismo test con cada opción.
 
 ### Opciones

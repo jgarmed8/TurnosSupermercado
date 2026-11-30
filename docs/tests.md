@@ -14,7 +14,7 @@ Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los 
 
 ### Criterios
 
-- Cómo se comprueba el resultado y el error de una asignación.
+- Qué llamadas necesito para comprobar el resultado de una asignación y el error que devuelve.
 - Tiempo de ejecución del mismo test con cada opción.
 
 ### Opciones
@@ -104,17 +104,25 @@ Con el binario fuera de los fuentes, Ginkgo tarda menos. He intentado hacer lo m
 
 También he comparado `go test` con gotestsum usando todos los tests del proyecto que tenía en ese momento y manteniendo los fuentes en solo lectura. Con las dos órdenes pasan los tests y obtengo un código de salida 0.
 
-Instalé gotestsum en el directorio temporal, fuera de los fuentes. Para repetir la instalación con la misma versión:
+Para repetir esta prueba, utilizo el código que tenía cuando guardé la captura (`14e8697`):
 
 ```bash
+PRUEBA=$(mktemp -d)
+mkdir -p "$PRUEBA/proyecto" "$PRUEBA/bin"
+
+git archive 14e8697 | tar -x -C "$PRUEBA/proyecto"
+
 GOBIN="$PRUEBA/bin" go install gotest.tools/gotestsum@v1.13.0
+
+chmod -R a-w "$PRUEBA/proyecto"
+
+(
+    cd "$PRUEBA/proyecto"
+    hyperfine --warmup 3 --runs 30 'go test -count=1 ./...' "$PRUEBA/bin/gotestsum -- -count=1 ./..."
+)
 ```
 
-Desde la copia del proyecto utilicé estas órdenes para medir los tiempos:
-
-```bash
-hyperfine --warmup 3 --runs 30   'go test -count=1 ./...'   "$PRUEBA/bin/gotestsum -- -count=1 ./..."
-```
+La comparación se ejecuta sin permisos de administrador.
 
 - `go test -count=1 ./...`: 268,6 ± 7,4 ms.
 - `gotestsum -- -count=1 ./...`: 273,2 ± 8,6 ms.

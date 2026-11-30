@@ -24,14 +24,14 @@ Para comparar las alternativas he comprobado que un trabajador puede atender caj
 
 - Sin biblioteca de aserciones: compruebo el resultado con un `if` y el error con `errors.Is(err, ErrTareaNoPermitida)`. Si no coinciden con lo esperado, marco el fallo con `t.Errorf` o `t.Error`. Tarda 264,9 ± 7,3 ms.
 - [Testify](https://github.com/stretchr/testify) (1.12.1): las comprobaciones se hacen con `assert.True(t, permitido)` y `assert.ErrorIs(t, err, ErrTareaNoPermitida)`. Tarda 379,1 ± 8,7 ms.
-- [go-cmp](https://github.com/google/go-cmp) (0.7.0): uso `cmp.Diff` para comparar los resultados. Sigo necesitando `errors.Is` para comprobar el error y `t.Error` para indicar el fallo. Tarda 284,5 ± 4,7 ms.
+- [go-cmp](https://github.com/google/go-cmp) (0.7.0): es una biblioteca de comparación, no de aserciones. Uso `cmp.Diff` para comparar los resultados y sigo necesitando `errors.Is` para comprobar el error y `t.Error` para indicar el fallo. Tarda 284,5 ± 4,7 ms.
 - [Gomega](https://github.com/onsi/gomega) (1.44.0): usa matchers. Para este test he usado `BeTrue()` y `MatchError(ErrTareaNoPermitida)`. Tarda 393,7 ± 6,3 ms.
 
 ![Comparación de aserciones](capturas/aserciones.png)
 
 ### Elección
 
-No voy a usar una biblioteca de aserciones. Las comprobaciones que necesito hacer son sencillas y puedo comparar los errores con `errors.Is`. Además, es la opción que menos tarda de las cuatro que he probado.
+Las cuatro opciones permiten hacer las dos comprobaciones. Con Testify y Gomega me ahorro escribir los `if`, pero para estos casos me basta con las comprobaciones de Go y `errors.Is`. Me quedo sin biblioteca de aserciones porque es la opción que menos tarda.
 
 ## Framework de tests
 

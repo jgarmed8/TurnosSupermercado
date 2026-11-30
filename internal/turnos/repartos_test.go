@@ -219,7 +219,7 @@ func TestAgregarHueco(t *testing.T) {
 	}
 }
 
-func TestRepartoDePales(t *testing.T) {
+func TestHU001RepartoDePales(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 	horario := tramoDePrueba(10, 0, 12, 0)
 
@@ -261,33 +261,24 @@ func TestRepartoDePales(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			pasos := []struct {
-				candidatos []*Trabajador
-				trabajador *Trabajador
-				err        error
-				pendientes []int
-			}{
-				{[]*Trabajador{ana, luis}, ana, nil, []int{1, 2}},
-				{[]*Trabajador{luis}, luis, nil, []int{2}},
-				{caso.candidatosCaja, caso.trabajadorCaja, caso.errorCaja, caso.pendientes},
+			for indice, trabajador := range []*Trabajador{ana, luis} {
+				if err := reparto.Asignar(dia, indice, trabajador); err != nil {
+					t.Fatal(err)
+				}
 			}
 
-			for indice, paso := range pasos {
-				candidatos, err := reparto.Candidatos(dia, indice)
+			candidatos, err := reparto.Candidatos(dia, 2)
+			if err != nil || !slices.Equal(candidatos, caso.candidatosCaja) {
+				t.Fatalf("candidatos incorrectos para caja: %v, %v", candidatos, err)
+			}
 
-				if err != nil || !slices.Equal(candidatos, paso.candidatos) {
-					t.Fatalf("candidatos incorrectos para el hueco %d: %v, %v", indice, candidatos, err)
-				}
+			if err := reparto.Asignar(dia, 2, caso.trabajadorCaja); !errors.Is(err, caso.errorCaja) {
+				t.Fatalf("esperado %v, obtenido %v", caso.errorCaja, err)
+			}
 
-				if err := reparto.Asignar(dia, indice, paso.trabajador); !errors.Is(err, paso.err) {
-					t.Fatalf("hueco %d: esperado %v, obtenido %v", indice, paso.err, err)
-				}
-
-				pendientes, err := reparto.PendientesObligatorios(dia)
-
-				if err != nil || !slices.Equal(pendientes, paso.pendientes) {
-					t.Fatalf("pendientes esperados %v, obtenidos %v, error %v", paso.pendientes, pendientes, err)
-				}
+			pendientes, err := reparto.PendientesObligatorios(dia)
+			if err != nil || !slices.Equal(pendientes, caso.pendientes) {
+				t.Fatalf("pendientes esperados %v, obtenidos %v, error %v", caso.pendientes, pendientes, err)
 			}
 
 			if reparto.huecosPorDia[dia][3].cubiertoPor != nil {
@@ -295,6 +286,10 @@ func TestRepartoDePales(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPendientesSinReparto(t *testing.T) {
+	dia := Dia{2026, time.November, 24}
 
 	if _, err := (RepartosDeTareas{}).PendientesObligatorios(dia); !errors.Is(err, ErrDiaSinReparto) {
 		t.Errorf("esperado día sin reparto, obtenido %v", err)

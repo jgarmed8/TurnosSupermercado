@@ -241,24 +241,16 @@ func TestHU001RepartoDePales(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			plantilla := Plantilla{}
-
-			for _, trabajador := range caso.trabajadores {
-				if !plantilla.agregar(trabajador) {
-					t.Fatal("no se ha podido añadir el trabajador")
-				}
-			}
-
-			reparto := RepartosDeTareas{plantilla: &plantilla}
-
-			for _, tarea := range []Tarea{"palés", "palés", "caja"} {
-				if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
-					t.Fatal(err)
-				}
-			}
-
-			if err := reparto.AgregarHueco(dia, "reposición", horario, true); err != nil {
-				t.Fatal(err)
+			reparto := RepartosDeTareas{
+				plantilla: &Plantilla{trabajadores: caso.trabajadores},
+				huecosPorDia: map[Dia][]Hueco{
+					dia: {
+						{tarea: "palés", tramo: horario},
+						{tarea: "palés", tramo: horario},
+						{tarea: "caja", tramo: horario},
+						{tarea: "reposición", tramo: horario, aplazable: true},
+					},
+				},
 			}
 
 			for indice, trabajador := range []*Trabajador{ana, luis} {

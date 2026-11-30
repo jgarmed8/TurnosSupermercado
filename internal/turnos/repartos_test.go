@@ -133,7 +133,7 @@ func TestCandidatos(t *testing.T) {
 		candidatos, err := reparto.Candidatos(dia, caso.indice)
 
 		if !errors.Is(err, caso.err) || !slices.Equal(candidatos, caso.esperados) {
-			t.Errorf("hueco %d: candidatos o error incorrectos", caso.indice)
+			t.Errorf("hueco %d: candidatos esperados %v, obtenidos %v; error esperado %v, obtenido %v", caso.indice, caso.esperados, candidatos, caso.err, err)
 		}
 	}
 }
@@ -281,7 +281,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 
 			candidatos, err := reparto.Candidatos(dia, 2)
 			if err != nil || !slices.Equal(candidatos, caso.candidatosCaja) {
-				t.Fatalf("candidatos incorrectos para caja: %v, %v", candidatos, err)
+				t.Fatalf("candidatos para caja: esperados %v, obtenidos %v; error %v", caso.candidatosCaja, candidatos, err)
 			}
 
 			if err := reparto.Asignar(dia, 2, caso.trabajadorCaja); !errors.Is(err, caso.errorCaja) {

@@ -53,7 +53,7 @@ He probado dos casos de las tareas permitidas de un trabajador: puede atender ca
 
 Me quedo con `testing`. Los tiempos de GoConvey y testing son bastante cercanos. Para probar distintos trabajadores y horarios me basta con recorrer los casos con un `for` y distinguirlos con `t.Run`.
 
-Ginkgo necesita más código para organizar estos mismos casos y tarda casi el doble que `testing`.
+Con Ginkgo necesito arrancar la suite con `RunSpecs` y organizar los casos con `Describe` e `It`. Para los casos que he probado tarda casi el doble que `testing`.
 
 ## Herramienta CLI para ejecutar los tests
 
@@ -102,20 +102,47 @@ He vuelto a medir los tiempos incluyendo la compilación del binario en cada eje
 
 Con el binario fuera de los fuentes, Ginkgo tarda menos. He intentado hacer lo mismo con el binario de los tests escritos únicamente con `testing`, pero falla porque no reconoce la opción `-ginkgo.seed`.
 
-También he comparado `go test` con gotestsum usando todos los tests del proyecto y manteniendo los fuentes en solo lectura. Con las dos órdenes pasan los tests y obtengo un código de salida 0.
+También he comparado `go test` con gotestsum usando todos los tests del proyecto que tenía en ese momento y manteniendo los fuentes en solo lectura. Con las dos órdenes pasan los tests y obtengo un código de salida 0.
+
+Instalé gotestsum en el directorio temporal, fuera de los fuentes. Para repetir la instalación con la misma versión:
+
+```bash
+GOBIN="$PRUEBA/bin" go install gotest.tools/gotestsum@v1.13.0
+```
+
+Desde la copia del proyecto utilicé estas órdenes para medir los tiempos:
+
+```bash
+hyperfine --warmup 3 --runs 30   'go test -count=1 ./...'   "$PRUEBA/bin/gotestsum -- -count=1 ./..."
+```
 
 - `go test -count=1 ./...`: 268,6 ± 7,4 ms.
 - `gotestsum -- -count=1 ./...`: 273,2 ± 8,6 ms.
 
 ![Comparación con gotestsum](capturas/gotestsum.png)
 
-La diferencia entre las dos órdenes es de 4,6 ms, menor que la desviación de ambas medidas, por lo que no veo una diferencia clara en el tiempo.
+La diferencia entre las dos órdenes es de 4,6 ms. Es pequeña respecto a la variación de los tiempos medidos, por lo que no voy a decidir únicamente por el tiempo.
 
 ### Elección
 
 Voy a usar `go test ./...` desde Make. Funciona con los fuentes en solo lectura sin tener que configurar otro directorio. Ginkgo ha sido más rápido al ejecutar su propio binario con la compilación externa, pero esa misma forma de ejecución no ha funcionado con los tests escritos únicamente con `testing`.
 
 Con gotestsum tampoco encuentro una diferencia clara de tiempo respecto a `go test`. Su resumen muestra el número de tests ejecutados, pero para comprobar el reparto me basta con la salida de `go test`, que también me permite identificar los casos que fallan con `-v`.
+
+## Prueba de la HU001
+
+En `internal/turnos/repartos_test.go`, el test `TestHU001RepartoDePales` comprueba dos situaciones:
+
+- Hay tres trabajadores disponibles. Dos recogen palés y el tercero atiende caja. No quedan huecos obligatorios sin cubrir.
+- Solo hay dos trabajadores disponibles. Los dos están recogiendo palés y no queda nadie que pueda atender caja.
+
+En ambos casos la reposición queda sin cubrir porque puede aplazarse.
+
+Para ejecutar este test:
+
+```bash
+go test -run '^TestHU001RepartoDePales$' -v ./...
+```
 
 ## F.I.R.S.T.
 

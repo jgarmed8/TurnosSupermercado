@@ -14,9 +14,10 @@ Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los 
 
 ### Criterios
 
-- Que permita comprobar si un trabajador puede realizar una tarea y si una asignación devuelve el error esperado.
-- Cómo se escriben esas comprobaciones con cada opción.
-- Tiempo de ejecución del mismo test con cada opción.
+- Descarto las opciones que no permitan comprobar el resultado de una asignación y distinguir el error que devuelve.
+- Entre las demás, me quedo con las que necesiten menos condiciones en el test y permitan saber qué ha fallado.
+- Si necesitan las mismas condiciones, prefiero la que requiera menos preparación para hacer las comprobaciones.
+- Si siguen siendo igual de sencillas, comparo el tiempo de ejecución.
 
 ### Opciones
 
@@ -29,9 +30,43 @@ Para comparar las alternativas he comprobado que un trabajador puede atender caj
 
 ![Comparación de aserciones](capturas/aserciones.png)
 
+### Prueba con la HU001
+
+Después de escribir los tests del reparto he vuelto a comparar las aserciones con `TestHU001RepartoDePales`, que es el test que más comprobaciones tiene.
+
+He mantenido los dos casos de la HU001 y la comprobación de errores. Con Testify y Gomega he sustituido los tres `if` que comprobaban los candidatos, los huecos pendientes y que la reposición seguía sin cubrir.
+
+No he vuelto a medir go-cmp porque seguiría necesitando los `if` para marcar los fallos.
+
+También he cambiado los candidatos esperados para caja en las tres copias. Las tres detectan el fallo, indican el caso que falla y muestran los candidatos esperados y los obtenidos.
+
+He partido del commit `70e107d` para preparar las tres copias. He medido la complejidad de `TestHU001RepartoDePales` con Gocyclo 0.6.0 y los tiempos con Hyperfine.
+
+| Opción | Complejidad | Tiempo |
+| --- | ---: | ---: |
+| Sin biblioteca | 6 | 275,2 ± 7,3 ms |
+| Testify | 3 | 397,6 ± 8,7 ms |
+| Gomega | 3 | 406,3 ± 8,1 ms |
+
+![Comparación de aserciones con la HU001](capturas/aserciones-hu001.png)
+
+Con Testify puedo comprobar los candidatos de esta forma:
+
+```go
+require.True(t, slices.Equal(candidatos, caso.candidatosCaja),
+    "candidatos para caja: esperados %v, obtenidos %v",
+    caso.candidatosCaja, candidatos)
+```
+
+Con Gomega necesito crear primero un objeto con `gomega.NewWithT(t)`.
+
 ### Elección
 
-Las cuatro opciones permiten hacer las dos comprobaciones. Con Testify y Gomega me ahorro escribir los `if`, pero para estos casos me basta con las comprobaciones de Go y `errors.Is`. Me quedo sin biblioteca de aserciones porque es la opción que menos tarda.
+En la primera prueba me quedé con las comprobaciones de Go porque eran las más rápidas. Al probar el reparto completo veo que Testify y Gomega me permiten quitar varios `if` sin dejar de comprobar los mismos resultados.
+
+Me quedo con Testify. Aunque tarda más que las comprobaciones de Go, prefiero que los tests del reparto tengan menos condiciones. Con Gomega obtengo la misma complejidad, pero con Testify puedo hacer las comprobaciones directamente.
+
+Uso `assert` cuando quiero seguir comprobando el resultado y `require` cuando necesito detener el test si una operación falla. Mantengo `slices.Equal` para comparar los trabajadores por su referencia.
 
 ## Framework de tests
 
@@ -158,5 +193,5 @@ go test -run '^TestHU001RepartoDePales$' -v ./...
 - Fast: una de las ejecuciones de los tests del proyecto ha tardado 0,003 s según la salida de `go test`.
 - Independent: cada caso de `TestAsignar` prepara sus propios huecos antes de hacer la asignación. He ejecutado los tests diez veces con `go test -shuffle=on -count=10 ./...` y han pasado todas.
 - Repeatable: uso fechas fijas, como el 24 de noviembre de 2026, en lugar de obtener la fecha del sistema.
-- Self-validating: compruebo los resultados y los errores esperados. Por ejemplo, en `TestAsignar` también compruebo que una asignación rechazada no modifica el reparto.
+- Self-validating: uso las aserciones de Testify para comprobar los resultados y los errores. En `TestAsignar` también compruebo que una asignación rechazada no modifica el reparto y muestro los huecos esperados y los obtenidos si son distintos.
 - Timely: los tests de los issues #25, #27, #28 y #29 se han escrito antes de implementar sus respectivas comprobaciones, como se puede ver en los commits.

@@ -1,6 +1,7 @@
 package turnos
 
 import (
+	"github.com/stretchr/testify/assert"
 	"slices"
 	"testing"
 )
@@ -26,13 +27,11 @@ func TestPlantilla(t *testing.T) {
 		t.Run(caso.nombre, func(t *testing.T) {
 			plantilla := Plantilla{trabajadores: slices.Clone(caso.iniciales)}
 
-			if obtenido := plantilla.agregar(caso.trabajador); obtenido != caso.agregado {
-				t.Errorf("agregado: esperado %v, obtenido %v", caso.agregado, obtenido)
-			}
+			obtenido := plantilla.agregar(caso.trabajador)
+			assert.Equal(t, caso.agregado, obtenido)
 
-			if !slices.Equal(plantilla.trabajadores, caso.esperados) {
-				t.Errorf("trabajadores esperados %v, obtenidos %v", caso.esperados, plantilla.trabajadores)
-			}
+			assert.True(t, slices.Equal(plantilla.trabajadores, caso.esperados),
+				"trabajadores esperados %v, obtenidos %v", caso.esperados, plantilla.trabajadores)
 		})
 	}
 }
@@ -55,9 +54,7 @@ func TestPlantillaContiene(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			if obtenido := plantilla.contiene(caso.trabajador); obtenido != caso.esperado {
-				t.Errorf("esperado %v, obtenido %v", caso.esperado, obtenido)
-			}
+			assert.Equal(t, caso.esperado, plantilla.contiene(caso.trabajador))
 		})
 	}
 }

@@ -1,7 +1,8 @@
 package turnos
 
 import (
-	"errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"slices"
 	"testing"
 	"time"
@@ -18,14 +19,6 @@ func trabajadorDePrueba(nombre string, tramo TramoHorario, tareas ...Tarea) *Tra
 		nombre:           nombre,
 		disponibilidad:   []TramoHorario{tramo},
 		tareasPermitidas: permitidas,
-	}
-}
-
-func comprobarError(t *testing.T, obtenido, esperado error) {
-	t.Helper()
-
-	if !errors.Is(obtenido, esperado) {
-		t.Fatalf("error esperado %v, obtenido %v", esperado, obtenido)
 	}
 }
 
@@ -90,13 +83,12 @@ func TestAsignar(t *testing.T) {
 
 			err := reparto.Asignar(caso.dia, caso.indice, caso.trabajador)
 
-			comprobarError(t, err, caso.esperado)
+			require.ErrorIs(t, err, caso.esperado)
 
 			obtenidos := reparto.huecosPorDia[dia]
 
-			if !slices.Equal(obtenidos, caso.huecosEsperados) {
-				t.Errorf("huecos esperados: %+v; obtenidos: %+v", caso.huecosEsperados, obtenidos)
-			}
+			assert.True(t, slices.Equal(obtenidos, caso.huecosEsperados),
+				"huecos esperados: %+v; obtenidos: %+v", caso.huecosEsperados, obtenidos)
 		})
 	}
 }
@@ -138,9 +130,9 @@ func TestCandidatos(t *testing.T) {
 	for _, caso := range casos {
 		candidatos, err := reparto.Candidatos(dia, caso.indice)
 
-		if !errors.Is(err, caso.err) || !slices.Equal(candidatos, caso.esperados) {
-			t.Errorf("hueco %d: candidatos esperados %v, obtenidos %v; error esperado %v, obtenido %v", caso.indice, caso.esperados, candidatos, caso.err, err)
-		}
+		assert.ErrorIs(t, err, caso.err, "hueco %d", caso.indice)
+		assert.True(t, slices.Equal(candidatos, caso.esperados),
+			"hueco %d: candidatos esperados %v, obtenidos %v", caso.indice, caso.esperados, candidatos)
 	}
 }
 func tramoDePrueba(hi, mi, hf, mf int) TramoHorario {
@@ -184,9 +176,7 @@ func TestOcupadoDurante(t *testing.T) {
 		t.Run(caso.nombre, func(t *testing.T) {
 			obtenido := reparto.ocupadoDurante(caso.trabajador, caso.tramo)
 
-			if obtenido != caso.esperado {
-				t.Errorf("esperado %v, obtenido %v", caso.esperado, obtenido)
-			}
+			assert.Equal(t, caso.esperado, obtenido)
 		})
 	}
 }
@@ -204,14 +194,11 @@ func TestAgregarHueco(t *testing.T) {
 	}
 
 	for _, hueco := range esperados {
-		if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable))
 	}
 
-	if !slices.Equal(reparto.huecosPorDia[dia], esperados) {
-		t.Errorf("huecos esperados: %+v; obtenidos: %+v", esperados, reparto.huecosPorDia[dia])
-	}
+	assert.True(t, slices.Equal(reparto.huecosPorDia[dia], esperados),
+		"huecos esperados: %+v; obtenidos: %+v", esperados, reparto.huecosPorDia[dia])
 }
 
 func TestAgregarHuecoInvalido(t *testing.T) {
@@ -235,11 +222,11 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 			}
 
 			err := reparto.AgregarHueco(caso.dia, "caja", caso.tramo, false)
-			comprobarError(t, err, ErrHorarioInvalido)
+			require.ErrorIs(t, err, ErrHorarioInvalido)
 
-			if len(reparto.huecosPorDia) != 1 || !slices.Equal(reparto.huecosPorDia[dia], esperados) {
-				t.Errorf("el reparto cambió: esperados %v, obtenidos %v", esperados, reparto.huecosPorDia)
-			}
+			assert.Len(t, reparto.huecosPorDia, 1)
+			assert.True(t, slices.Equal(reparto.huecosPorDia[dia], esperados),
+				"huecos esperados %v, obtenidos %v", esperados, reparto.huecosPorDia[dia])
 		})
 	}
 }
@@ -279,28 +266,22 @@ func TestHU001RepartoDePales(t *testing.T) {
 			}
 
 			for indice, trabajador := range []*Trabajador{ana, luis} {
-				comprobarError(t, reparto.Asignar(dia, indice, trabajador), nil)
+				require.NoError(t, reparto.Asignar(dia, indice, trabajador))
 			}
 
 			candidatos, err := reparto.Candidatos(dia, 2)
-			comprobarError(t, err, nil)
+			require.NoError(t, err)
 
-			if !slices.Equal(candidatos, caso.candidatosCaja) {
-				t.Fatalf("candidatos para caja: esperados %v, obtenidos %v", caso.candidatosCaja, candidatos)
-			}
+			require.True(t, slices.Equal(candidatos, caso.candidatosCaja), "candidatos para caja: esperados %v, obtenidos %v", caso.candidatosCaja, candidatos)
 
-			comprobarError(t, reparto.Asignar(dia, 2, caso.trabajadorCaja), caso.errorCaja)
+			require.ErrorIs(t, reparto.Asignar(dia, 2, caso.trabajadorCaja), caso.errorCaja)
 
 			pendientes, err := reparto.PendientesObligatorios(dia)
-			comprobarError(t, err, nil)
+			require.NoError(t, err)
 
-			if !slices.Equal(pendientes, caso.pendientes) {
-				t.Fatalf("pendientes esperados %v, obtenidos %v", caso.pendientes, pendientes)
-			}
+			require.True(t, slices.Equal(pendientes, caso.pendientes), "pendientes esperados %v, obtenidos %v", caso.pendientes, pendientes)
 
-			if reparto.huecosPorDia[dia][3].cubiertoPor != nil {
-				t.Error("la reposición debería seguir pendiente")
-			}
+			require.Nil(t, reparto.huecosPorDia[dia][3].cubiertoPor, "la reposición debería seguir pendiente")
 		})
 	}
 }
@@ -309,5 +290,5 @@ func TestPendientesSinReparto(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 
 	_, err := (RepartosDeTareas{}).PendientesObligatorios(dia)
-	comprobarError(t, err, ErrDiaSinReparto)
+	require.ErrorIs(t, err, ErrDiaSinReparto)
 }

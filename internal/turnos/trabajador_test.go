@@ -1,6 +1,7 @@
 package turnos
 
 import (
+	"github.com/stretchr/testify/assert"
 	"slices"
 	"testing"
 	"time"
@@ -93,17 +94,10 @@ func TestDisponibilidadCompleta(t *testing.T) {
 
 			obtenido := trabajador.disponibleDurante(hueco)
 
-			if obtenido != caso.esperado {
-				t.Errorf(
-					"esperado %v, obtenido %v",
-					caso.esperado,
-					obtenido,
-				)
-			}
+			assert.Equal(t, caso.esperado, obtenido)
 
-			if !slices.Equal(trabajador.disponibilidad, original) {
-				t.Error("se ha modificado la disponibilidad del trabajador")
-			}
+			assert.True(t, slices.Equal(trabajador.disponibilidad, original),
+				"se ha modificado la disponibilidad del trabajador")
 		})
 	}
 }
@@ -142,9 +136,8 @@ func TestDisponibilidadHuecoInvalido(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			if trabajador.disponibleDurante(caso.hueco) {
-				t.Error("un hueco con horario incorrecto no puede cubrirse")
-			}
+			assert.False(t, trabajador.disponibleDurante(caso.hueco),
+				"un hueco con horario incorrecto no puede cubrirse")
 		})
 	}
 }
@@ -199,13 +192,7 @@ func TestTareaPermitida(t *testing.T) {
 		t.Run(caso.nombre, func(t *testing.T) {
 			obtenido := caso.trabajador.puedeRealizar(caso.tarea)
 
-			if obtenido != caso.esperado {
-				t.Errorf(
-					"esperado %v, obtenido %v",
-					caso.esperado,
-					obtenido,
-				)
-			}
+			assert.Equal(t, caso.esperado, obtenido)
 		})
 	}
 }

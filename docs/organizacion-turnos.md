@@ -107,13 +107,3 @@ En el primer milestone se trabajará solo con la HU001.
 A partir de la HU001 se usará DDD para entender y modelar el problema de cubrir las tareas del supermercado. Los problemas que aparezcan durante este proceso se plantearán como issues y servirán para guiar el modelado y el código.
 
 El milestone estará terminado cuando los issues de la HU001 estén resueltos y se pueda ver cómo esos problemas han ido dando forma al modelo.
-
-### Milestone 1: implementación verificable
-
-Este milestone continúa trabajando sobre el problema planteado en la HU001 a partir del modelo obtenido en el milestone anterior.
-
-Sobre ese modelo se irá desarrollando la lógica de negocio necesaria para seguir resolviendo el problema de la HU001.
-
-También se añadirán pruebas automáticas para comprobar el comportamiento desarrollado.
-
-El milestone estará terminado cuando los issues de esta parte estén resueltos y las pruebas permitan comprobar que la lógica desarrollada responde al problema de la HU001.

@@ -10,7 +10,7 @@ func (p *Plantilla) contiene(trabajador *Trabajador) bool {
 	return p != nil && trabajador != nil && slices.Contains(p.trabajadores, trabajador)
 }
 
-func (p *Plantilla) agregar(trabajador *Trabajador) bool {
+func (p *Plantilla) Agregar(trabajador *Trabajador) bool {
 	if trabajador == nil || p.contiene(trabajador) {
 		return false
 	}

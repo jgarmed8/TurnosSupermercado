@@ -21,6 +21,10 @@ type RepartosDeTareas struct {
 	huecosPorDia map[Dia][]Hueco
 }
 
+func NuevoRepartosDeTareas(plantilla *Plantilla) *RepartosDeTareas {
+	return &RepartosDeTareas{plantilla: plantilla}
+}
+
 func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario, aplazable bool) error {
 	anio, mes, numero := tramo.inicio.Date()
 

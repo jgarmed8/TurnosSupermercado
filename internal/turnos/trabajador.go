@@ -25,10 +25,6 @@ func NuevoTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tar
 }
 
 func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
-	if t == nil {
-		return false
-	}
-
 	tramos := append([]TramoHorario(nil), t.disponibilidad...)
 
 	sort.Slice(tramos, func(i, j int) bool {
@@ -51,10 +47,6 @@ func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
 }
 
 func (t *Trabajador) puedeRealizar(tarea Tarea) bool {
-	if t == nil {
-		return false
-	}
-
 	_, permitida := t.tareasPermitidas[tarea]
 	return permitida
 }

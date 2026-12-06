@@ -140,12 +140,6 @@ func TestTareaPermitida(t *testing.T) {
 			"caja",
 			false,
 		},
-		{
-			"sin trabajador",
-			nil,
-			"caja",
-			false,
-		},
 	}
 
 	for _, caso := range casos {

@@ -74,10 +74,6 @@ func (r RepartosDeTareas) huecoPendiente(dia Dia, indice int) (*Hueco, error) {
 		return nil, ErrHuecoCubierto
 	}
 
-	if !hueco.tramo.valido() {
-		return nil, ErrHorarioInvalido
-	}
-
 	return hueco, nil
 }
 

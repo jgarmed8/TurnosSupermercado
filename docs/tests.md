@@ -95,10 +95,10 @@ Con Ginkgo necesito arrancar la suite con `RunSpecs` y organizar los casos con `
 
 ### Criterios
 
-- Que ejecute los tests actuales y termine cuando acaben.
-- Que funcione con los fuentes en solo lectura.
-- Que permita saber qué test falla.
-- Comparar los tiempos y lo que muestra cada herramienta al terminar.
+- Que pueda utilizarse desde make test sin dejar un servidor ejecutándose.
+- Que permita ejecutar las pruebas con los fuentes en solo lectura, como se necesita en el siguiente objetivo.
+- Cuánto tarda en ejecutar los mismos tests, sin utilizar resultados guardados en la caché.
+- Qué información muestra cuando falla un test y si ofrece un recuento final de pruebas.
 
 ### Opciones
 
@@ -142,7 +142,7 @@ Esto no significa que Ginkgo no pueda utilizarse con los fuentes en solo lectura
 
 ### Elección
 
-Me quedo con `go test ./...` en Make. Pasa los tests con los fuentes en solo lectura y puedo ver los fallos con `-v`. Gotestsum también funciona y muestra el número de pruebas, pero los tiempos son parecidos y no necesito ese resumen. Ginkgo ejecuta los mismos tests, aunque con los fuentes protegidos tengo que compilar el binario fuera del paquete. Prefiero no añadir ese paso.
+Me quedo con `go test ./...` en Make. Tanto `go test` como gotestsum funcionan con los fuentes en solo lectura. En las treinta ejecuciones no hay una diferencia de tiempo clara entre los dos. Ambos permiten identificar los tests que fallan, aunque gotestsum añade un recuento final. Ginkgo también ejecuta los mismos tests, pero `ginkgo -r` intenta guardar el binario dentro del paquete. He comprobado que se puede ejecutar compilándolo fuera, aunque eso requiere un paso previo. Por eso mantengo `go test` para la tarea `make test`.
 
 ## Prueba de la HU001
 

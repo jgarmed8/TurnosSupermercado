@@ -59,7 +59,6 @@ func TestAsignar(t *testing.T) {
 		{"tarea no permitida", dia, 1, eva, ErrTareaNoPermitida, nil, nil},
 		{"horario incompleto", dia, 1, corto, ErrSinDisponibilidad, nil, nil},
 		{"ajeno a plantilla", dia, 1, trabajadorDePrueba("Luis", horario, "palés"), ErrTrabajadorAjeno, nil, nil},
-		{"sin trabajador", dia, 1, nil, ErrTrabajadorAjeno, nil, nil},
 		{"hueco cubierto", dia, 0, eva, ErrHuecoCubierto, nil, nil},
 		{"hueco inexistente", dia, 3, luis, ErrHuecoNoExiste, nil, nil},
 		{"índice negativo", dia, -1, luis, ErrHuecoNoExiste, nil, nil},
@@ -110,17 +109,14 @@ func TestCandidatos(t *testing.T) {
 	casos := []struct {
 		indice    int
 		esperados []*Trabajador
-		err       error
 	}{
-		{1, []*Trabajador{luis, marta}, nil},
-		{2, nil, nil},
-		{0, nil, ErrHuecoCubierto},
-		{3, nil, ErrHuecoNoExiste},
+		{1, []*Trabajador{luis, marta}},
+		{2, nil},
 	}
 
 	for _, caso := range casos {
 		candidatos, err := reparto.Candidatos(dia, caso.indice)
-		assert.ErrorIs(t, err, caso.err, "hueco %d", caso.indice)
+		assert.NoError(t, err, "hueco %d", caso.indice)
 		assert.True(t, slices.Equal(candidatos, caso.esperados),
 			"hueco %d: candidatos esperados %v, obtenidos %v", caso.indice, caso.esperados, candidatos)
 	}

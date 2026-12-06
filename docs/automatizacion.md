@@ -2,7 +2,11 @@
 
 ## Dependencias
 
-El proyecto está hecho en Go y utiliza Go Modules para gestionar las dependencias. Ya tengo `go.mod` y, por ahora, el modelo de turnos no necesita librerías externas. Al ejecutar `go mod download` no hay módulos que descargar.
+El proyecto está hecho en Go y utiliza Go Modules para gestionar las dependencias.
+
+En el objetivo 3, el modelo de turnos no necesitaba bibliotecas externas. En el objetivo 4 he añadido Testify para las aserciones de los tests. La lógica de negocio sigue utilizando únicamente la biblioteca estándar de Go.
+
+La tarea `make install` ejecuta `go mod download` para descargar los módulos que falten en la caché.
 
 ## Qué necesito automatizar
 

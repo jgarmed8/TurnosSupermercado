@@ -1,6 +1,6 @@
 module github.com/jgarmed8/TurnosSupermercado
 
-go 1.26.8
+go 1.27.4
 
 require github.com/stretchr/testify v1.12.1
 

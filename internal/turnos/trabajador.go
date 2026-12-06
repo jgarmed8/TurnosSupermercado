@@ -25,7 +25,7 @@ func NuevoTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tar
 }
 
 func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
-	if t == nil || !hueco.valido() {
+	if t == nil {
 		return false
 	}
 

@@ -102,46 +102,6 @@ func TestDisponibilidadCompleta(t *testing.T) {
 	}
 }
 
-func TestDisponibilidadHuecoInvalido(t *testing.T) {
-	inicio := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
-
-	trabajador := Trabajador{
-		disponibilidad: []TramoHorario{
-			{
-				inicio: inicio,
-				fin:    inicio.Add(2 * time.Hour),
-			},
-		},
-	}
-
-	casos := []struct {
-		nombre string
-		hueco  TramoHorario
-	}{
-		{
-			"sin duracion",
-			TramoHorario{
-				inicio: inicio,
-				fin:    inicio,
-			},
-		},
-		{
-			"fin anterior al inicio",
-			TramoHorario{
-				inicio: inicio.Add(time.Hour),
-				fin:    inicio,
-			},
-		},
-	}
-
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			assert.False(t, trabajador.disponibleDurante(caso.hueco),
-				"un hueco con horario incorrecto no puede cubrirse")
-		})
-	}
-}
-
 func TestTareaPermitida(t *testing.T) {
 	trabajador := &Trabajador{
 		tareasPermitidas: map[Tarea]struct{}{

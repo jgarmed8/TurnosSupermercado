@@ -6,7 +6,7 @@ He buscado alternativas en la [documentación de Go](https://pkg.go.dev/testing)
 
 Para hacer las pruebas he usado una copia del código en un directorio temporal. Así no añado al proyecto las dependencias de todas las herramientas que estoy comparando.
 
-Las medidas se han hecho en Linux con Go 1.27.4 y Hyperfine 1.18.0, con tres ejecuciones de calentamiento y treinta mediciones. He usado `go test -count=1` para que se ejecuten los tests cada vez.
+Las comparaciones de aserciones y frameworks se hicieron en Linux con Go 1.27.4 y Hyperfine 1.18.0. Las de ejecutores se han repetido con Go 1.27.1. En las mediciones he usado tres calentamientos y treinta ejecuciones. En las órdenes de `go test` he añadido `-count=1` para repetir los tests.
 
 Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los tests.
 
@@ -95,83 +95,54 @@ Con Ginkgo necesito arrancar la suite con `RunSpecs` y organizar los casos con `
 
 ### Criterios
 
-- Que termine después de ejecutar los tests.
+- Que ejecute los tests actuales y termine cuando acaben.
 - Que funcione con los fuentes en solo lectura.
-- Tiempo que tarda en ejecutar los mismos tests.
+- Que permita saber qué test falla.
+- Comparar los tiempos y lo que muestra cada herramienta al terminar.
 
 ### Opciones
 
-- [go test](https://pkg.go.dev/cmd/go): busca, compila y ejecuta los tests de los paquetes.
-- [Ginkgo CLI](https://onsi.github.io/ginkgo/) (2.34.0).
-- [GoConvey CLI](https://github.com/smartystreets/goconvey): inicia un servidor para consultar los resultados desde el navegador. No lo he medido porque necesito que la tarea `test` termine por sí sola.
-- [gotestsum](https://github.com/gotestyourself/gotestsum) (1.13.0): ejecuta los tests con `go test` y muestra un resumen de los resultados.
+- [`go test`](https://pkg.go.dev/cmd/go): ejecuta los tests y muestra los fallos.
+- [gotestsum](https://github.com/gotestyourself/gotestsum) (1.13.0): ejecuta `go test` y añade un resumen con el número de pruebas.
+- [Ginkgo CLI](https://onsi.github.io/ginkgo/) (2.34.0): también puede ejecutar los tests escritos con `testing`, como he comprobado con este proyecto.
+- [GoConvey CLI](https://github.com/smartystreets/goconvey): inicia un servidor para ver los resultados. No lo he medido porque necesito que `make test` termine al acabar las pruebas.
 
 ### Pruebas
 
-Primero he ejecutado los dos casos escritos con Ginkgo usando las dos órdenes:
+He comparado los mismos tests del commit `9013a83` en una copia temporal. Usé Go 1.27.1 y Hyperfine 1.18.0, con tres calentamientos y treinta ejecuciones. Hice dos comparaciones por separado:
 
-- `go test -count=1`: 502,5 ± 10,8 ms.
-- Ginkgo CLI: 609,9 ± 7,1 ms.
+- `go test -count=1 ./...`: 259,9 ± 7,5 ms; gotestsum: 264,6 ± 7,5 ms.
+- `go test -count=1 ./...`: 256,7 ± 6,1 ms; Ginkgo CLI: 263,6 ± 4,3 ms.
 
-![Comparación de ejecutores](capturas/ejecutores.png)
+Las diferencias son pequeñas respecto a la variación de los tiempos, así que no voy a elegir solo por eso.
 
-Después he quitado los permisos de escritura del directorio temporal con `chmod -R a-w`.
-
-Con `go test` pasan los tests. Ginkgo falla porque intenta guardar el fichero `marco_ginkgo.test` dentro del directorio del paquete.
-
-![Ejecutores con los fuentes en solo lectura](capturas/solo-lectura.png)
-
-También he probado a ejecutar los tests escritos con `testing` indicando otro directorio para el binario mediante `-o`. Ginkgo no reconoce esta opción al ejecutar los tests, mientras que con `go test` pasan sin necesidad de cambiar ningún permiso.
-
-![Prueba de Ginkgo con la opción -o](capturas/ginkgo-opcion-o.png)
-
-He probado a compilar el binario con `go test -c -o` indicando un directorio fuera de los fuentes. Al ejecutar ese binario con Ginkgo pasan los dos casos.
-
-![Ginkgo con el binario fuera de los fuentes](capturas/ginkgo-solo-lectura.png)
-
-He vuelto a medir los tiempos incluyendo la compilación del binario en cada ejecución:
-
-- `go test`: 502,6 ± 8,9 ms.
-- Compilación externa y ejecución con Ginkgo: 334,6 ± 8,6 ms.
-
-![Comparación con los fuentes en solo lectura](capturas/ejecutores-solo-lectura.png)
-
-Con el binario fuera de los fuentes, Ginkgo tarda menos. He intentado hacer lo mismo con el binario de los tests escritos únicamente con `testing`, pero falla porque no reconoce la opción `-ginkgo.seed`.
-
-También he comparado `go test` con gotestsum usando todos los tests del proyecto que tenía en ese momento y manteniendo los fuentes en solo lectura. Con las dos órdenes pasan los tests y obtengo un código de salida 0.
-
-Para repetir esta prueba, utilizo el código que tenía cuando guardé la captura (`14e8697`):
+Para repetir las medidas desde la raíz del proyecto, con gotestsum 1.13.0 y Ginkgo 2.34.0 instalados:
 
 ```bash
 PRUEBA=$(mktemp -d)
-mkdir -p "$PRUEBA/proyecto" "$PRUEBA/bin"
-
-git archive 14e8697 | tar -x -C "$PRUEBA/proyecto"
-
-GOBIN="$PRUEBA/bin" go install gotest.tools/gotestsum@v1.13.0
-
-chmod -R a-w "$PRUEBA/proyecto"
-
+git archive 9013a83 | tar -x -C "$PRUEBA"
 (
-    cd "$PRUEBA/proyecto"
-    hyperfine --warmup 3 --runs 30 'go test -count=1 ./...' "$PRUEBA/bin/gotestsum -- -count=1 ./..."
+    cd "$PRUEBA" || exit 1
+    hyperfine --warmup 3 --runs 30 'go test -count=1 ./...' "$HOME/go/bin/gotestsum -- -count=1 ./..."
+    hyperfine --warmup 3 --runs 30 'go test -count=1 ./...' "$HOME/go/bin/ginkgo -r --no-color"
 )
 ```
 
-La comparación se ejecuta sin permisos de administrador.
-
-- `go test -count=1 ./...`: 268,6 ± 7,4 ms.
-- `gotestsum -- -count=1 ./...`: 273,2 ± 8,6 ms.
-
 ![Comparación con gotestsum](capturas/gotestsum.png)
 
-La diferencia entre las dos órdenes es de 4,6 ms. Es pequeña respecto a la variación de los tiempos medidos, por lo que no voy a decidir únicamente por el tiempo.
+![Comparación con Ginkgo CLI](capturas/ejecutores.png)
+
+Después he quitado los permisos de escritura de la copia con `chmod -R a-w`. `go test` y gotestsum siguen ejecutando los tests. En cambio, `ginkgo -r --no-color` falla porque intenta guardar `turnos.test` dentro del paquete.
+
+![Ejecución con los fuentes en solo lectura](capturas/solo-lectura.png)
+
+Esto no significa que Ginkgo no pueda utilizarse con los fuentes en solo lectura: en las pruebas anteriores pude ejecutar un binario compilado fuera del directorio. Pero esa forma de ejecución necesitaba una preparación diferente y sus tiempos no son comparables con los de la suite actual.
+
+![Ginkgo con el binario fuera de los fuentes (prueba anterior)](capturas/ginkgo-solo-lectura.png)
 
 ### Elección
 
-Voy a usar `go test ./...` desde Make. Funciona con los fuentes en solo lectura sin tener que configurar otro directorio. Ginkgo ha sido más rápido al ejecutar su propio binario con la compilación externa, pero esa misma forma de ejecución no ha funcionado con los tests escritos únicamente con `testing`.
-
-Con gotestsum tampoco encuentro una diferencia clara de tiempo respecto a `go test`. Su resumen muestra el número de tests ejecutados, pero para comprobar el reparto me basta con la salida de `go test`, que también me permite identificar los casos que fallan con `-v`.
+Me quedo con `go test ./...` en Make. Pasa los tests con los fuentes en solo lectura y puedo ver los fallos con `-v`. Gotestsum también funciona y muestra el número de pruebas, pero los tiempos son parecidos y no necesito ese resumen. Ginkgo ejecuta los mismos tests, aunque con los fuentes protegidos tengo que compilar el binario fuera del paquete. Prefiero no añadir ese paso.
 
 ## Prueba de la HU001
 

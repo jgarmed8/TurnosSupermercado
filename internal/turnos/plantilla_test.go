@@ -27,7 +27,7 @@ func TestPlantilla(t *testing.T) {
 		t.Run(caso.nombre, func(t *testing.T) {
 			plantilla := Plantilla{trabajadores: slices.Clone(caso.iniciales)}
 
-			obtenido := plantilla.agregar(caso.trabajador)
+			obtenido := plantilla.Agregar(caso.trabajador)
 			assert.Equal(t, caso.agregado, obtenido)
 
 			assert.True(t, slices.Equal(plantilla.trabajadores, caso.esperados),

@@ -24,9 +24,9 @@ Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los 
 Para comparar las alternativas he comprobado que un trabajador puede atender caja y que no se le puede asignar la recogida de palés si no tiene esa tarea permitida.
 
 - Sin biblioteca de aserciones: compruebo el resultado con un `if` y el error con `errors.Is(err, ErrTareaNoPermitida)`. Si no coinciden con lo esperado, marco el fallo con `t.Errorf` o `t.Error`. Tarda 264,9 ± 7,3 ms.
-- [Testify](https://github.com/stretchr/testify) (1.12.1): las comprobaciones se hacen con `assert.True(t, permitido)` y `assert.ErrorIs(t, err, ErrTareaNoPermitida)`. Tarda 379,1 ± 8,7 ms.
-- [go-cmp](https://github.com/google/go-cmp) (0.7.0): es una biblioteca de comparación, no de aserciones. Uso `cmp.Diff` para comparar los resultados y sigo necesitando `errors.Is` para comprobar el error y `t.Error` para indicar el fallo. Tarda 284,5 ± 4,7 ms.
-- [Gomega](https://github.com/onsi/gomega) (1.44.0): usa matchers. Para este test he usado `BeTrue()` y `MatchError(ErrTareaNoPermitida)`. Tarda 393,7 ± 6,3 ms.
+- [Testify](https://github.com/stretchr/testify): las comprobaciones se hacen con `assert.True(t, permitido)` y `assert.ErrorIs(t, err, ErrTareaNoPermitida)`. Tarda 379,1 ± 8,7 ms.
+- [go-cmp](https://github.com/google/go-cmp): es una biblioteca de comparación, no de aserciones. Uso `cmp.Diff` para comparar los resultados y sigo necesitando `errors.Is` para comprobar el error y `t.Error` para indicar el fallo. Tarda 284,5 ± 4,7 ms.
+- [Gomega](https://github.com/onsi/gomega): usa matchers. Para este test he usado `BeTrue()` y `MatchError(ErrTareaNoPermitida)`. Tarda 393,7 ± 6,3 ms.
 
 ![Comparación de aserciones](capturas/aserciones.png)
 
@@ -40,7 +40,7 @@ No he vuelto a medir go-cmp porque seguiría necesitando los `if` para marcar lo
 
 También he cambiado los candidatos esperados para caja en las tres copias. Las tres detectan el fallo, indican el caso que falla y muestran los candidatos esperados y los obtenidos.
 
-He partido del commit `70e107d` para preparar las tres copias. He medido la complejidad de `TestHU001RepartoDePales` con Gocyclo 0.6.0 y los tiempos con Hyperfine.
+He partido del commit `70e107d` para preparar las tres copias. He medido la complejidad de `TestHU001RepartoDePales` con Gocyclo y los tiempos con Hyperfine.
 
 | Opción | Complejidad | Tiempo |
 | --- | ---: | ---: |
@@ -80,8 +80,8 @@ Uso `assert` cuando quiero seguir comprobando el resultado y `require` cuando ne
 He probado dos casos de las tareas permitidas de un trabajador: puede atender caja y no puede recoger palés. He mantenido la misma comprobación en los tres frameworks.
 
 - [testing](https://pkg.go.dev/testing): recorro los casos con un `for` y uso `t.Run` con el nombre de cada tarea. Tarda 262,6 ± 7,3 ms.
-- [Ginkgo](https://github.com/onsi/ginkgo) (2.34.0): agrupo las pruebas con `Describe` y escribo cada caso dentro de `It`. También necesito arrancar la suite con `RunSpecs`. Tarda 491,9 ± 7,9 ms.
-- [GoConvey](https://github.com/smartystreets/goconvey) (1.8.1): usa bloques `Convey` que se pueden agrupar unos dentro de otros. Tarda 276,7 ± 5,0 ms.
+- [Ginkgo](https://github.com/onsi/ginkgo): agrupo las pruebas con `Describe` y escribo cada caso dentro de `It`. También necesito arrancar la suite con `RunSpecs`. Tarda 491,9 ± 7,9 ms.
+- [GoConvey](https://github.com/smartystreets/goconvey): usa bloques `Convey` que se pueden agrupar unos dentro de otros. Tarda 276,7 ± 5,0 ms.
 
 ![Comparación de frameworks](capturas/frameworks.png)
 
@@ -103,8 +103,8 @@ Con Ginkgo necesito arrancar la suite con `RunSpecs` y organizar los casos con `
 ### Opciones
 
 - [`go test`](https://pkg.go.dev/cmd/go): ejecuta los tests y muestra los fallos.
-- [gotestsum](https://github.com/gotestyourself/gotestsum) (1.13.0): ejecuta `go test` y añade un resumen con el número de pruebas.
-- [Ginkgo CLI](https://onsi.github.io/ginkgo/) (2.34.0): también puede ejecutar los tests escritos con `testing`, como he comprobado con este proyecto.
+- [gotestsum](https://github.com/gotestyourself/gotestsum): ejecuta `go test` y añade un resumen con el número de pruebas.
+- [Ginkgo CLI](https://onsi.github.io/ginkgo/): también puede ejecutar los tests escritos con `testing`, como he comprobado con este proyecto.
 - [GoConvey CLI](https://github.com/smartystreets/goconvey): inicia un servidor para ver los resultados. No lo he medido porque necesito que `make test` termine al acabar las pruebas.
 
 ### Pruebas

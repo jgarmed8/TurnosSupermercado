@@ -6,7 +6,7 @@ He buscado alternativas en la [documentación de Go](https://pkg.go.dev/testing)
 
 Para hacer las pruebas he usado una copia del código en un directorio temporal. Así no añado al proyecto las dependencias de todas las herramientas que estoy comparando.
 
-Las comparaciones de aserciones y frameworks se hicieron en Linux con Go 1.27.4 y Hyperfine 1.18.0. Las de ejecutores se han repetido con Go 1.27.1. En las mediciones he usado tres calentamientos y treinta ejecuciones. En las órdenes de `go test` he añadido `-count=1` para repetir los tests.
+Las comparaciones las hice en Linux con Go 1.27.4 y Hyperfine 1.18.0. Gestiono la versión de Go con mise. En las mediciones he usado tres calentamientos y treinta ejecuciones. En las órdenes de `go test` he añadido `-count=1` para repetir los tests.
 
 Hyperfine mide lo que tarda la orden completa, no solo el tiempo que tardan los tests.
 
@@ -109,10 +109,10 @@ Con Ginkgo necesito arrancar la suite con `RunSpecs` y organizar los casos con `
 
 ### Pruebas
 
-He comparado los mismos tests del commit `9013a83` en una copia temporal. Usé Go 1.27.1 y Hyperfine 1.18.0, con tres calentamientos y treinta ejecuciones. Hice dos comparaciones por separado:
+He comparado los mismos tests del commit `9013a83` en una copia temporal. Usé Go 1.27.4 y Hyperfine 1.18.0, con tres calentamientos y treinta ejecuciones. Hice dos comparaciones por separado:
 
-- `go test -count=1 ./...`: 259,9 ± 7,5 ms; gotestsum: 264,6 ± 7,5 ms.
-- `go test -count=1 ./...`: 256,7 ± 6,1 ms; Ginkgo CLI: 263,6 ± 4,3 ms.
+- `go test -count=1 ./...`: 273,4 ± 8,5 ms; gotestsum: 267,1 ± 8,1 ms.
+- `go test -count=1 ./...`: 258,9 ± 5,9 ms; Ginkgo CLI: 269,9 ± 6,6 ms.
 
 Las diferencias son pequeñas respecto a la variación de los tiempos, así que no voy a elegir solo por eso.
 
@@ -128,9 +128,7 @@ git archive 9013a83 | tar -x -C "$PRUEBA"
 )
 ```
 
-![Comparación con gotestsum](capturas/gotestsum.png)
-
-![Comparación con Ginkgo CLI](capturas/ejecutores.png)
+![Comparación de los ejecutores](capturas/ejecutores.png)
 
 Después he quitado los permisos de escritura de la copia con `chmod -R a-w`. `go test` y gotestsum siguen ejecutando los tests. En cambio, `ginkgo -r --no-color` falla porque intenta guardar `turnos.test` dentro del paquete.
 

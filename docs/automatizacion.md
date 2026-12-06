@@ -25,7 +25,7 @@ Para elegir me he fijado en:
 
 ## Pruebas de ejecución
 
-Hice las pruebas en mi Ubuntu con Go 1.27.4. El archivo `go.mod` indica Go 1.26.8 como versión mínima, pero todas las mediciones las hice con la versión que tengo instalada.
+Hice las pruebas en mi Ubuntu con Go 1.27.4. Es la misma versión que indica el archivo `go.mod`.
 
 Utilicé Hyperfine con tres ejecuciones de calentamiento y treinta mediciones por comando.
 

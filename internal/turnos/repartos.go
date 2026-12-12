@@ -26,9 +26,7 @@ func NuevoRepartosDeTareas(plantilla *Plantilla) *RepartosDeTareas {
 }
 
 func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario, aplazable bool) error {
-	anio, mes, numero := tramo.inicio.Date()
-
-	if !tramo.valido() || dia != (Dia{anio, mes, numero}) {
+	if !tramo.valido() || dia != DiaDe(tramo.inicio) {
 		return ErrHorarioInvalido
 	}
 

@@ -103,50 +103,11 @@ func TestDisponibilidadCompleta(t *testing.T) {
 }
 
 func TestTareaPermitida(t *testing.T) {
-	trabajador := &Trabajador{
-		tareasPermitidas: map[Tarea]struct{}{
-			"caja":       {},
-			"inventario": {},
-		},
-	}
+	trabajador := NuevoTrabajador("Ana", nil, "caja", "inventario")
+	sinTareas := NuevoTrabajador("Luis", nil)
 
-	casos := []struct {
-		nombre     string
-		trabajador *Trabajador
-		tarea      Tarea
-		esperado   bool
-	}{
-		{
-			"puede atender caja",
-			trabajador,
-			"caja",
-			true,
-		},
-		{
-			"puede hacer inventario",
-			trabajador,
-			"inventario",
-			true,
-		},
-		{
-			"no puede recoger pales",
-			trabajador,
-			"recogida de palés",
-			false,
-		},
-		{
-			"sin tareas permitidas",
-			&Trabajador{},
-			"caja",
-			false,
-		},
-	}
-
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			obtenido := caso.trabajador.puedeRealizar(caso.tarea)
-
-			assert.Equal(t, caso.esperado, obtenido)
-		})
-	}
+	assert.True(t, trabajador.puedeRealizar("caja"), "caja")
+	assert.True(t, trabajador.puedeRealizar("inventario"), "inventario")
+	assert.False(t, trabajador.puedeRealizar("palés"), "palés")
+	assert.False(t, sinTareas.puedeRealizar("caja"), "trabajador sin tareas permitidas")
 }

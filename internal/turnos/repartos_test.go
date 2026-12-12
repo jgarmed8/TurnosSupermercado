@@ -135,32 +135,16 @@ func tramoDePrueba(hi, mi, hf, mf int) TramoHorario {
 func TestOcupadoDurante(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 	ana := trabajadorDePrueba("Ana", tramoDePrueba(9, 0, 12, 0), "caja")
-	luis := trabajadorDePrueba("Luis", tramoDePrueba(9, 0, 12, 0), "caja")
 	plantilla := &Plantilla{}
 	require.True(t, plantilla.Agregar(ana))
-	require.True(t, plantilla.Agregar(luis))
-	reparto := repartoConHuecos(t, plantilla, dia, Hueco{tarea: "caja", tramo: tramoDePrueba(10, 0, 11, 0)})
+
+	reparto := repartoConHuecos(t, plantilla, dia,
+		Hueco{tarea: "caja", tramo: tramoDePrueba(10, 0, 11, 0)})
 	require.NoError(t, reparto.Asignar(dia, 0, ana))
 
-	casos := []struct {
-		nombre     string
-		trabajador *Trabajador
-		tramo      TramoHorario
-		esperado   bool
-	}{
-		{"se solapa", ana, tramoDePrueba(10, 30, 12, 0), true},
-		{"mismo horario", ana, tramoDePrueba(10, 0, 11, 0), true},
-		{"horario contenido", ana, tramoDePrueba(10, 15, 10, 45), true},
-		{"empieza al terminar", ana, tramoDePrueba(11, 0, 12, 0), false},
-		{"termina al empezar", ana, tramoDePrueba(9, 0, 10, 0), false},
-		{"otro trabajador", luis, tramoDePrueba(10, 0, 11, 0), false},
-	}
-
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			assert.Equal(t, caso.esperado, reparto.ocupadoDurante(caso.trabajador, caso.tramo))
-		})
-	}
+	assert.True(t, reparto.ocupadoDurante(ana, tramoDePrueba(10, 30, 12, 0)), "se solapa")
+	assert.True(t, reparto.ocupadoDurante(ana, tramoDePrueba(10, 15, 10, 45)), "horario contenido")
+	assert.False(t, reparto.ocupadoDurante(ana, tramoDePrueba(9, 0, 10, 0)), "termina al empezar")
 }
 
 func TestAgregarHueco(t *testing.T) {

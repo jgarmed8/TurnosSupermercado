@@ -83,14 +83,8 @@ func TestDisponibilidadCompleta(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			trabajador := Trabajador{
-				disponibilidad: caso.disponibilidad,
-			}
-
-			original := append(
-				[]TramoHorario(nil),
-				trabajador.disponibilidad...,
-			)
+			trabajador := NuevoTrabajador("Ana", caso.disponibilidad)
+			original := slices.Clone(trabajador.disponibilidad)
 
 			obtenido := trabajador.disponibleDurante(hueco)
 

@@ -25,7 +25,7 @@ func NuevoTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tar
 }
 
 func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
-	tramos := append([]TramoHorario(nil), t.disponibilidad...)
+	tramos := slices.Clone(t.disponibilidad)
 
 	sort.Slice(tramos, func(i, j int) bool {
 		return tramos[i].inicio.Before(tramos[j].inicio)

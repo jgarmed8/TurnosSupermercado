@@ -1,60 +1,28 @@
 package turnos
 
 import (
-	"github.com/stretchr/testify/assert"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPlantilla(t *testing.T) {
-	ana := &Trabajador{nombre: "Ana"}
-	otraAna := &Trabajador{nombre: "Ana"}
+	ana := NuevoTrabajador("Ana", nil)
+	otraAna := NuevoTrabajador("Ana", nil)
+	plantilla := &Plantilla{}
 
-	casos := []struct {
-		nombre     string
-		iniciales  []*Trabajador
-		trabajador *Trabajador
-		agregado   bool
-		esperados  []*Trabajador
-	}{
-		{"primer trabajador", nil, ana, true, []*Trabajador{ana}},
-		{"mismo nombre", []*Trabajador{ana}, otraAna, true, []*Trabajador{ana, otraAna}},
-		{"duplicado", []*Trabajador{ana}, ana, false, []*Trabajador{ana}},
-		{"sin trabajador", []*Trabajador{ana}, nil, false, []*Trabajador{ana}},
-	}
+	require.True(t, plantilla.Agregar(ana))
+	require.True(t, plantilla.Agregar(otraAna))
+	assert.False(t, plantilla.Agregar(ana))
+	assert.False(t, plantilla.Agregar(nil))
 
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			plantilla := Plantilla{trabajadores: slices.Clone(caso.iniciales)}
+	assert.True(t, plantilla.contiene(ana))
+	assert.True(t, plantilla.contiene(otraAna))
+	assert.False(t, plantilla.contiene(NuevoTrabajador("Ana", nil)))
+	assert.False(t, plantilla.contiene(nil))
 
-			obtenido := plantilla.Agregar(caso.trabajador)
-			assert.Equal(t, caso.agregado, obtenido)
-
-			assert.True(t, slices.Equal(plantilla.trabajadores, caso.esperados),
-				"trabajadores esperados %v, obtenidos %v", caso.esperados, plantilla.trabajadores)
-		})
-	}
-}
-
-func TestPlantillaContiene(t *testing.T) {
-	ana := &Trabajador{nombre: "Ana"}
-	otraAna := &Trabajador{nombre: "Ana"}
-	plantilla := Plantilla{trabajadores: []*Trabajador{ana, otraAna}}
-
-	casos := []struct {
-		nombre     string
-		trabajador *Trabajador
-		esperado   bool
-	}{
-		{"primera Ana", ana, true},
-		{"otra Ana", otraAna, true},
-		{"ajeno a plantilla", &Trabajador{nombre: "Ana"}, false},
-		{"sin trabajador", nil, false},
-	}
-
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			assert.Equal(t, caso.esperado, plantilla.contiene(caso.trabajador))
-		})
-	}
+	assert.True(t, slices.Equal(plantilla.trabajadores, []*Trabajador{ana, otraAna}),
+		"la plantilla no contiene los trabajadores esperados")
 }

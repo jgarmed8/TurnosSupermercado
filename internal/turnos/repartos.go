@@ -143,7 +143,7 @@ func (r RepartosDeTareas) PendientesObligatorios(dia Dia) ([]int, error) {
 	var pendientes []int
 
 	for indice, hueco := range huecos {
-		if !hueco.aplazable && hueco.cubiertoPor == nil {
+		if hueco.pendienteObligatorio() {
 			pendientes = append(pendientes, indice)
 		}
 	}

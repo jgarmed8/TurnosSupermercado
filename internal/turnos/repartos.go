@@ -46,7 +46,7 @@ func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario
 func (r RepartosDeTareas) ocupadoDurante(trabajador *Trabajador, tramo TramoHorario) bool {
 	for _, huecos := range r.huecosPorDia {
 		if slices.ContainsFunc(huecos, func(h Hueco) bool {
-			return h.cubiertoPor == trabajador && h.tramo.solapa(tramo)
+			return h.ocupaA(trabajador, tramo)
 		}) {
 			return true
 		}

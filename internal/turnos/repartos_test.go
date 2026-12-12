@@ -120,6 +120,9 @@ func TestCandidatos(t *testing.T) {
 		assert.True(t, slices.Equal(candidatos, caso.esperados),
 			"hueco %d: candidatos esperados %v, obtenidos %v", caso.indice, caso.esperados, candidatos)
 	}
+
+	_, err := reparto.Candidatos(dia, 3)
+	assert.ErrorIs(t, err, ErrHuecoNoExiste)
 }
 
 func tramoDePrueba(hi, mi, hf, mf int) TramoHorario {

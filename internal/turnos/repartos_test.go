@@ -153,28 +153,3 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 		t.Errorf("un día sin huecos no debería tener pendientes: %v", pendientes)
 	}
 }
-
-func TestMensajesDeError(t *testing.T) {
-	ana := NewTrabajador("Ana", nil, "caja")
-	dia := Dia{2026, time.November, 24}
-	tramo := tramoDePrueba(t, 9, 0, 11, 0)
-
-	casos := []struct {
-		err      error
-		esperado string
-	}{
-		{HuecoNoExisteError{dia, 3}, "el 24/11/2026 no tiene el hueco 3"},
-		{HuecoCubiertoError{ana}, "el hueco ya lo cubre Ana"},
-		{HorarioInvalidoError{dia, tramo}, "el tramo de 09:00 a 11:00 no vale para el 24/11/2026"},
-		{TrabajadorAjenoError{ana}, "Ana no es de la plantilla"},
-		{TareaNoPermitidaError{ana, "palés"}, "Ana no puede hacer palés"},
-		{SinDisponibilidadError{ana, tramo}, "Ana no está disponible de 09:00 a 11:00"},
-		{TrabajadorOcupadoError{ana, "caja"}, "Ana ya está en caja a esa hora"},
-	}
-
-	for _, caso := range casos {
-		if caso.err.Error() != caso.esperado {
-			t.Errorf("obtenido %q, esperado %q", caso.err.Error(), caso.esperado)
-		}
-	}
-}

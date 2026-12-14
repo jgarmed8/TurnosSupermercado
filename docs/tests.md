@@ -64,8 +64,6 @@ Comparo cuánto tarda cada orden en ejecutar todos los tests del proyecto sin re
 - [`go test`](https://pkg.go.dev/cmd/go#hdr-Test_packages): busca, compila y ejecuta los tests de los paquetes.
 - [Ginkgo CLI](https://onsi.github.io/ginkgo/): también ejecuta los tests escritos con `testing`, sin que tenga que cambiarlos.
 
-[Gotestsum](https://github.com/gotestyourself/gotestsum) utiliza `go test`. He comprobado con `gotestsum -- -vet=off -count=1 ./...` que encuentra y ejecuta los 26 tests de la versión anterior a los cambios del modelo. No he medido su tiempo en esta comparación. La orden de [GoConvey](https://github.com/smartystreets/goconvey) inicia un servidor web, por lo que no la he incluido en las mediciones de ejecución desde la terminal.
-
 ### Pruebas
 
 En la copia temporal `ejecutores` están todos los tests del proyecto. He desactivado `vet` en las dos órdenes para que la comparación no incluya esa comprobación, que he realizado por separado con `go vet ./...`.
@@ -80,8 +78,4 @@ Me quedo con `go test`. En las mediciones tarda 9,7 ms menos de media que Ginkgo
 
 ## Comprobaciones de los tests
 
-La rapidez (F de FIRST) se ha tenido en cuenta al medir las tres categorías de herramientas. Cada caso del test de reparto crea su propio reparto y utiliza fechas fijas, sin consultar servicios externos. En la revisión anterior a los cambios del modelo he ejecutado diez veces `go test -count=1 -shuffle=on ./...` y las diez han pasado. Los tests marcan los fallos al comparar los resultados obtenidos con los esperados.
-
-Los tests de disponibilidad del issue #25 se añadieron en `3ae28ed`, antes de implementar la disponibilidad completa en `29a8b2f`. Los del reparto del #29 se añadieron en `5799531`, antes de implementar la consulta de pendientes en `95dddfe`.
-
-También he probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `e0523e8`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.
+He probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `f14309f`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.

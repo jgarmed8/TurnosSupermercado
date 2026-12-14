@@ -9,7 +9,7 @@ import (
 
 func tramoDePrueba(t *testing.T, hi, mi, hf, mf int) TramoHorario {
 	t.Helper()
-	tramo, err := NuevoTramoHorario(
+	tramo, err := NewTramoHorario(
 		time.Date(2026, 11, 24, hi, mi, 0, 0, time.UTC),
 		time.Date(2026, 11, 24, hf, mf, 0, 0, time.UTC),
 	)
@@ -20,12 +20,12 @@ func tramoDePrueba(t *testing.T, hi, mi, hf, mf int) TramoHorario {
 }
 
 func trabajadorDePrueba(nombre string, tramo TramoHorario, tareas ...Tarea) *Trabajador {
-	return NuevoTrabajador(nombre, []TramoHorario{tramo}, tareas...)
+	return NewTrabajador(nombre, []TramoHorario{tramo}, tareas...)
 }
 
 func repartoDePrueba(t *testing.T, trabajadores []*Trabajador, dia Dia, huecos ...Hueco) *RepartosDeTareas {
 	t.Helper()
-	reparto := NuevoRepartosDeTareas(trabajadores...)
+	reparto := NewRepartosDeTareas(trabajadores...)
 	for _, hueco := range huecos {
 		if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
 			t.Fatal(err)
@@ -45,7 +45,7 @@ func TestAsignar(t *testing.T) {
 	horario := tramoDePrueba(t, 10, 0, 12, 0)
 
 	ana := trabajadorDePrueba("Ana", horario, "caja", "palés")
-	luis := NuevoTrabajador("Luis", []TramoHorario{
+	luis := NewTrabajador("Luis", []TramoHorario{
 		tramoDePrueba(t, 10, 0, 11, 0),
 		tramoDePrueba(t, 11, 0, 12, 0),
 	}, "palés")
@@ -151,11 +151,11 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 	reparto := repartoDePrueba(t, nil, Dia{})
 	diezEnPunto := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
 
-	if _, err := NuevoTramoHorario(diezEnPunto, diezEnPunto); !errors.Is(err, ErrHorarioInvalido) {
+	if _, err := NewTramoHorario(diezEnPunto, diezEnPunto); !errors.Is(err, ErrHorarioInvalido) {
 		t.Errorf("tramo sin duración: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
 	}
 	if err := reparto.AgregarHueco(DiaDe(time.Time{}), "caja", TramoHorario{}, false); !errors.Is(err, ErrHorarioInvalido) {
-		t.Errorf("tramo sin crear con NuevoTramoHorario: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
+		t.Errorf("tramo sin crear con NewTramoHorario: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
 	}
 	if err := reparto.AgregarHueco(Dia{2026, time.November, 25}, "caja", tramoDePrueba(t, 10, 0, 12, 0), false); !errors.Is(err, ErrHorarioInvalido) {
 		t.Errorf("tramo de otro día: error esperado %v, obtenido %v", ErrHorarioInvalido, err)

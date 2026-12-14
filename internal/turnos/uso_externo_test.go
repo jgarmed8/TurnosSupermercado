@@ -10,13 +10,13 @@ import (
 
 func TestRepartoDesdeOtroPaquete(t *testing.T) {
 	inicio := time.Date(2026, time.November, 24, 10, 0, 0, 0, time.UTC)
-	tramo, err := turnos.NuevoTramoHorario(inicio, inicio.Add(2*time.Hour))
+	tramo, err := turnos.NewTramoHorario(inicio, inicio.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ana := turnos.NuevoTrabajador("Ana", []turnos.TramoHorario{tramo}, "caja")
-	reparto := turnos.NuevoRepartosDeTareas(ana)
+	ana := turnos.NewTrabajador("Ana", []turnos.TramoHorario{tramo}, "caja")
+	reparto := turnos.NewRepartosDeTareas(ana)
 	dia := turnos.DiaDe(inicio)
 	if err := reparto.AgregarHueco(dia, "caja", tramo, false); err != nil {
 		t.Fatal(err)

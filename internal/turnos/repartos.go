@@ -20,7 +20,7 @@ type RepartosDeTareas struct {
 	huecosPorDia map[Dia][]Hueco
 }
 
-func NuevoRepartosDeTareas(trabajadores ...*Trabajador) *RepartosDeTareas {
+func NewRepartosDeTareas(trabajadores ...*Trabajador) *RepartosDeTareas {
 	plantilla := make(map[*Trabajador]struct{}, len(trabajadores))
 	for _, trabajador := range trabajadores {
 		if trabajador != nil {

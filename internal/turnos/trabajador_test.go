@@ -7,7 +7,7 @@ import (
 
 func TestDisponibilidadCompleta(t *testing.T) {
 	hueco := tramoDePrueba(t, 10, 0, 11, 0)
-	otroDia, err := NuevoTramoHorario(
+	otroDia, err := NewTramoHorario(
 		time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC),
 		time.Date(2026, 11, 25, 11, 0, 0, 0, time.UTC),
 	)
@@ -40,7 +40,7 @@ func TestDisponibilidadCompleta(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			trabajador := NuevoTrabajador("Ana", caso.disponibilidad)
+			trabajador := NewTrabajador("Ana", caso.disponibilidad)
 			if obtenido := trabajador.disponibleDurante(hueco); obtenido != caso.esperado {
 				t.Errorf("esperado %v, obtenido %v", caso.esperado, obtenido)
 			}

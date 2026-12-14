@@ -15,7 +15,7 @@ func (t TramoHorario) solapa(otro TramoHorario) bool {
 	return t.inicio.Before(otro.fin) && otro.inicio.Before(t.fin)
 }
 
-func NuevoTramoHorario(inicio, fin time.Time) (TramoHorario, error) {
+func NewTramoHorario(inicio, fin time.Time) (TramoHorario, error) {
 	tramo := TramoHorario{inicio: inicio, fin: fin}
 	if !tramo.valido() {
 		return TramoHorario{}, ErrHorarioInvalido

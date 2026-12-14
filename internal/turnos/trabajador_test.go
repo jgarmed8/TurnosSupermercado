@@ -3,9 +3,6 @@ package turnos
 import (
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestDisponibilidadCompleta(t *testing.T) {
@@ -14,7 +11,9 @@ func TestDisponibilidadCompleta(t *testing.T) {
 		time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC),
 		time.Date(2026, 11, 25, 11, 0, 0, 0, time.UTC),
 	)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	casos := []struct {
 		nombre         string
@@ -42,7 +41,9 @@ func TestDisponibilidadCompleta(t *testing.T) {
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			trabajador := NuevoTrabajador("Ana", caso.disponibilidad)
-			assert.Equal(t, caso.esperado, trabajador.disponibleDurante(hueco))
+			if obtenido := trabajador.disponibleDurante(hueco); obtenido != caso.esperado {
+				t.Errorf("esperado %v, obtenido %v", caso.esperado, obtenido)
+			}
 		})
 	}
 }

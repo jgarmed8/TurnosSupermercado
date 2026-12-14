@@ -51,6 +51,7 @@ func TestAsignar(t *testing.T) {
 	}, "palés")
 	eva := trabajadorDePrueba("Eva", horario, "caja")
 	pablo := trabajadorDePrueba("Pablo", tramoDePrueba(t, 10, 0, 11, 0), "palés")
+	otroLuis := trabajadorDePrueba("Luis", horario, "palés")
 	trabajadores := []*Trabajador{ana, luis, eva, pablo}
 
 	huecos := []Hueco{
@@ -71,14 +72,14 @@ func TestAsignar(t *testing.T) {
 	}{
 		{"disponible en dos tramos seguidos", dia, 1, luis, nil, []*Trabajador{ana, luis, nil}},
 		{"tarea justo después de otra", dia, 2, ana, nil, []*Trabajador{ana, nil, ana}},
-		{"trabajador ocupado", dia, 1, ana, ErrTrabajadorOcupado, sinCambios},
-		{"tarea no permitida", dia, 1, eva, ErrTareaNoPermitida, sinCambios},
-		{"no está disponible todo el hueco", dia, 1, pablo, ErrSinDisponibilidad, sinCambios},
-		{"otro Luis que no es de la plantilla", dia, 1, trabajadorDePrueba("Luis", horario, "palés"), ErrTrabajadorAjeno, sinCambios},
-		{"hueco cubierto", dia, 0, eva, ErrHuecoCubierto, sinCambios},
-		{"hueco inexistente", dia, 3, luis, ErrHuecoNoExiste, sinCambios},
-		{"índice negativo", dia, -1, luis, ErrHuecoNoExiste, sinCambios},
-		{"día sin huecos", Dia{2026, time.November, 25}, 1, luis, ErrHuecoNoExiste, sinCambios},
+		{"trabajador ocupado", dia, 1, ana, TrabajadorOcupadoError{ana, "caja"}, sinCambios},
+		{"tarea no permitida", dia, 1, eva, TareaNoPermitidaError{eva, "palés"}, sinCambios},
+		{"no está disponible todo el hueco", dia, 1, pablo, SinDisponibilidadError{pablo, huecos[1].tramo}, sinCambios},
+		{"otro Luis que no es de la plantilla", dia, 1, otroLuis, TrabajadorAjenoError{otroLuis}, sinCambios},
+		{"hueco cubierto", dia, 0, eva, HuecoCubiertoError{ana}, sinCambios},
+		{"hueco inexistente", dia, 3, luis, HuecoNoExisteError{dia, 3}, sinCambios},
+		{"índice negativo", dia, -1, luis, HuecoNoExisteError{dia, -1}, sinCambios},
+		{"día sin huecos", Dia{2026, time.November, 25}, 1, luis, HuecoNoExisteError{Dia{2026, time.November, 25}, 1}, sinCambios},
 	}
 
 	for _, caso := range casos {
@@ -125,28 +126,55 @@ func TestCandidatos(t *testing.T) {
 		t.Errorf("candidatos esperados %v, obtenidos %v (error %v)", esperados, candidatos, err)
 	}
 
-	if _, err := reparto.Candidatos(dia, 2); !errors.Is(err, ErrHuecoNoExiste) {
-		t.Errorf("hueco inexistente: error esperado %v, obtenido %v", ErrHuecoNoExiste, err)
+	if _, err := reparto.Candidatos(dia, 2); !errors.Is(err, HuecoNoExisteError{dia, 2}) {
+		t.Errorf("hueco inexistente: error esperado %v, obtenido %v", HuecoNoExisteError{dia, 2}, err)
 	}
 }
 
 func TestAgregarHuecoInvalido(t *testing.T) {
 	reparto := repartoDePrueba(t, nil, Dia{})
 	diezEnPunto := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
+	otroDia := Dia{2026, time.November, 25}
+	deDiezADoce := tramoDePrueba(t, 10, 0, 12, 0)
 
-	if _, err := NewTramoHorario(diezEnPunto, diezEnPunto); !errors.Is(err, ErrHorarioInvalido) {
-		t.Errorf("tramo sin duración: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
+	if _, err := NewTramoHorario(diezEnPunto, diezEnPunto); !errors.Is(err, HorarioInvalidoError{DiaDe(diezEnPunto), TramoHorario{diezEnPunto, diezEnPunto}}) {
+		t.Errorf("tramo sin duración: error obtenido %v", err)
 	}
-	if err := reparto.AgregarHueco(DiaDe(time.Time{}), "caja", TramoHorario{}, false); !errors.Is(err, ErrHorarioInvalido) {
-		t.Errorf("tramo sin crear con NewTramoHorario: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
+	if err := reparto.AgregarHueco(DiaDe(time.Time{}), "caja", TramoHorario{}, false); !errors.Is(err, HorarioInvalidoError{DiaDe(time.Time{}), TramoHorario{}}) {
+		t.Errorf("tramo sin crear con NewTramoHorario: error obtenido %v", err)
 	}
-	if err := reparto.AgregarHueco(Dia{2026, time.November, 25}, "caja", tramoDePrueba(t, 10, 0, 12, 0), false); !errors.Is(err, ErrHorarioInvalido) {
-		t.Errorf("tramo de otro día: error esperado %v, obtenido %v", ErrHorarioInvalido, err)
+	if err := reparto.AgregarHueco(otroDia, "caja", deDiezADoce, false); !errors.Is(err, HorarioInvalidoError{otroDia, deDiezADoce}) {
+		t.Errorf("tramo de otro día: error obtenido %v", err)
 	}
 	if len(reparto.huecosPorDia) != 0 {
 		t.Errorf("se ha guardado un hueco inválido: %v", reparto.huecosPorDia)
 	}
 	if pendientes := reparto.PendientesObligatorios(Dia{2026, time.November, 24}); len(pendientes) != 0 {
 		t.Errorf("un día sin huecos no debería tener pendientes: %v", pendientes)
+	}
+}
+
+func TestMensajesDeError(t *testing.T) {
+	ana := NewTrabajador("Ana", nil, "caja")
+	dia := Dia{2026, time.November, 24}
+	tramo := tramoDePrueba(t, 9, 0, 11, 0)
+
+	casos := []struct {
+		err      error
+		esperado string
+	}{
+		{HuecoNoExisteError{dia, 3}, "el 24/11/2026 no tiene el hueco 3"},
+		{HuecoCubiertoError{ana}, "el hueco ya lo cubre Ana"},
+		{HorarioInvalidoError{dia, tramo}, "el tramo de 09:00 a 11:00 no vale para el 24/11/2026"},
+		{TrabajadorAjenoError{ana}, "Ana no es de la plantilla"},
+		{TareaNoPermitidaError{ana, "palés"}, "Ana no puede hacer palés"},
+		{SinDisponibilidadError{ana, tramo}, "Ana no está disponible de 09:00 a 11:00"},
+		{TrabajadorOcupadoError{ana, "caja"}, "Ana ya está en caja a esa hora"},
+	}
+
+	for _, caso := range casos {
+		if caso.err.Error() != caso.esperado {
+			t.Errorf("obtenido %q, esperado %q", caso.err.Error(), caso.esperado)
+		}
 	}
 }

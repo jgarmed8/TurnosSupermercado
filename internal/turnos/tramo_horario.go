@@ -18,7 +18,7 @@ func (t TramoHorario) solapa(otro TramoHorario) bool {
 func NewTramoHorario(inicio, fin time.Time) (TramoHorario, error) {
 	tramo := TramoHorario{inicio: inicio, fin: fin}
 	if !tramo.valido() {
-		return TramoHorario{}, ErrHorarioInvalido
+		return TramoHorario{}, HorarioInvalidoError{Dia: DiaDe(inicio), Tramo: tramo}
 	}
 	return tramo, nil
 }

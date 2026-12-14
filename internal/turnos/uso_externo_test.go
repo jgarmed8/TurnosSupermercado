@@ -31,7 +31,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 		pendientes     []int
 	}{
 		{"personal suficiente", []*turnos.Trabajador{ana, luis, eva}, []*turnos.Trabajador{eva}, eva, nil, nil},
-		{"falta personal", []*turnos.Trabajador{ana, luis}, nil, ana, turnos.ErrTrabajadorOcupado, []int{2}},
+		{"falta personal", []*turnos.Trabajador{ana, luis}, nil, ana, turnos.TrabajadorOcupadoError{Trabajador: ana, Tarea: "palés"}, []int{2}},
 	}
 
 	for _, caso := range casos {

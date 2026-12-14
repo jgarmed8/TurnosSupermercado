@@ -163,8 +163,8 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 	if len(reparto.huecosPorDia) != 0 {
 		t.Errorf("se ha guardado un hueco inválido: %v", reparto.huecosPorDia)
 	}
-	if _, err := reparto.PendientesObligatorios(Dia{2026, time.November, 24}); !errors.Is(err, ErrDiaSinReparto) {
-		t.Errorf("día sin reparto: error esperado %v, obtenido %v", ErrDiaSinReparto, err)
+	if pendientes := reparto.PendientesObligatorios(Dia{2026, time.November, 24}); len(pendientes) != 0 {
+		t.Errorf("un día sin huecos no debería tener pendientes: %v", pendientes)
 	}
 }
 
@@ -212,9 +212,8 @@ func TestHU001RepartoDePales(t *testing.T) {
 				t.Fatalf("asignar la caja: error esperado %v, obtenido %v", caso.errorCaja, err)
 			}
 
-			pendientes, err := reparto.PendientesObligatorios(dia)
-			if err != nil || !slices.Equal(pendientes, caso.pendientes) {
-				t.Fatalf("pendientes esperados %v, obtenidos %v (error %v)", caso.pendientes, pendientes, err)
+			if pendientes := reparto.PendientesObligatorios(dia); !slices.Equal(pendientes, caso.pendientes) {
+				t.Fatalf("pendientes esperados %v, obtenidos %v", caso.pendientes, pendientes)
 			}
 
 			if reparto.huecosPorDia[dia][3].cubiertoPor != nil {

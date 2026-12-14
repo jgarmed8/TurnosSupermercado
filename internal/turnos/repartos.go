@@ -136,20 +136,14 @@ func (r RepartosDeTareas) Candidatos(dia Dia, indice int) ([]*Trabajador, error)
 	return candidatos, nil
 }
 
-func (r RepartosDeTareas) PendientesObligatorios(dia Dia) ([]int, error) {
-	huecos, existe := r.huecosPorDia[dia]
-
-	if !existe {
-		return nil, ErrDiaSinReparto
-	}
-
+func (r RepartosDeTareas) PendientesObligatorios(dia Dia) []int {
 	var pendientes []int
 
-	for indice, hueco := range huecos {
+	for indice, hueco := range r.huecosPorDia[dia] {
 		if hueco.pendienteObligatorio() {
 			pendientes = append(pendientes, indice)
 		}
 	}
 
-	return pendientes, nil
+	return pendientes
 }

@@ -30,8 +30,7 @@ func TestRepartoDesdeOtroPaquete(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pendientes, err := reparto.PendientesObligatorios(dia)
-	if err != nil || len(pendientes) != 0 {
-		t.Errorf("no deberían quedar pendientes, quedan %v (error %v)", pendientes, err)
+	if pendientes := reparto.PendientesObligatorios(dia); len(pendientes) != 0 {
+		t.Errorf("no deberían quedar pendientes, quedan %v", pendientes)
 	}
 }

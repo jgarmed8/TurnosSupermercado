@@ -6,7 +6,6 @@ import (
 )
 
 var (
-	ErrDiaSinReparto     = errors.New("no hay reparto para ese día")
 	ErrHuecoNoExiste     = errors.New("el hueco no existe")
 	ErrHuecoCubierto     = errors.New("el hueco ya está cubierto")
 	ErrHorarioInvalido   = errors.New("el horario del hueco no es válido")
@@ -63,11 +62,7 @@ func (r RepartosDeTareas) ocupadoDurante(trabajador *Trabajador, tramo TramoHora
 }
 
 func (r RepartosDeTareas) huecoPendiente(dia Dia, indice int) (*Hueco, error) {
-	huecos, existe := r.huecosPorDia[dia]
-
-	if !existe {
-		return nil, ErrDiaSinReparto
-	}
+	huecos := r.huecosPorDia[dia]
 
 	if indice < 0 || indice >= len(huecos) {
 		return nil, ErrHuecoNoExiste

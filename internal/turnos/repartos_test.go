@@ -78,7 +78,7 @@ func TestAsignar(t *testing.T) {
 		{"hueco cubierto", dia, 0, eva, ErrHuecoCubierto, sinCambios},
 		{"hueco inexistente", dia, 3, luis, ErrHuecoNoExiste, sinCambios},
 		{"índice negativo", dia, -1, luis, ErrHuecoNoExiste, sinCambios},
-		{"día sin reparto", Dia{2026, time.November, 25}, 1, luis, ErrDiaSinReparto, sinCambios},
+		{"día sin huecos", Dia{2026, time.November, 25}, 1, luis, ErrHuecoNoExiste, sinCambios},
 	}
 
 	for _, caso := range casos {

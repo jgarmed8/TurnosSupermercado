@@ -16,7 +16,7 @@ He medido con [Hyperfine](https://github.com/sharkdp/hyperfine) en Linux, con tr
 
 ### Criterios
 
-En los tests del reparto se comprueban varias operaciones seguidas, como añadir huecos, asignar trabajadores y consultar las tareas pendientes. Para reducir las condiciones que tengo que escribir en estos tests, comparo la complejidad ciclomática de `TestHU001RepartoDePales` con [Gocyclo](https://github.com/fzipp/gocyclo). Entre las opciones con menor complejidad, comparo el tiempo de `go test`.
+Comparo lo que tarda `go test -count=1` en ejecutar los dos casos de la HU001 con cada opción. En estos tests necesito comprobar los candidatos de cada hueco, los errores al intentar asignar un trabajador y los huecos obligatorios que quedan pendientes.
 
 ### Opciones
 
@@ -25,24 +25,13 @@ En los tests del reparto se comprueban varias operaciones seguidas, como añadir
 - [Testify](https://github.com/stretchr/testify): uso `require.NoError`, `require.ErrorIs`, `require.True` y `require.Nil` en el test.
 - [Gomega](https://github.com/onsi/gomega): creo el objeto con `NewWithT(t)` y uso `Expect` con matchers. Mantengo `errors.Is` y `slices.Equal` para comprobar los errores y las referencias de los trabajadores de la misma manera.
 
-| Opción | Complejidad del test | Tiempo medio ± desviación |
-| --- | ---: | ---: |
-| Sin biblioteca | 12 | 149,0 ± 3,3 ms |
-| go-cmp | 12 | 173,3 ± 2,8 ms |
-| Testify | 4 | 258,4 ± 5,7 ms |
-| Gomega | 4 | 274,7 ± 3,6 ms |
-
 ![Comparación de aserciones con la HU001](capturas/aserciones-hu001.png)
-
-![Complejidad de TestHU001RepartoDePales con cada opción](capturas/complejidad-hu001.png)
-
-He cambiado a propósito los huecos obligatorios pendientes esperados de `[2]` a `[99]` en las cuatro copias. Todas detectan el fallo y vuelven a pasar al restaurar el resultado correcto.
 
 ### Elección
 
-Me quedo con Testify. Por ejemplo, al asignar los trabajadores, `require.NoError(t, reparto.Asignar(dia, indice, trabajador))` comprueba el error y detiene el caso si falla, sin escribir un `if` y un `t.Fatal`. La complejidad medida en el test pasa de 12 a 4, aunque las comprobaciones siguen existiendo dentro de la biblioteca. A cambio, la orden tarda unos 109 ms más que sin biblioteca. Gomega obtiene la misma complejidad, pero tarda 16,3 ms más que Testify en esta medición.
+Sin biblioteca los tests tardan 149,0 ± 3,3 ms, frente a los 173,3 ± 2,8 ms de go-cmp, los 258,4 ± 5,7 ms de Testify y los 274,7 ± 3,6 ms de Gomega.
 
-En el proyecto uso `require` cuando no tiene sentido continuar el test si una operación falla y `assert` cuando puedo seguir comprobando otros resultados. Mantengo `slices.Equal` para comparar los candidatos por su referencia, ya que dos trabajadores con los mismos datos pueden ser personas distintas.
+Me quedo con las comprobaciones sin biblioteca de aserciones, ya que puedo comprobar los resultados que necesito y es la opción que menos tarda en las pruebas que he realizado.
 
 ## Marco de tests
 
@@ -52,9 +41,9 @@ Comparo cuánto tarda `go test` al ejecutar los dos casos de la HU001 con cada m
 
 ### Opciones
 
-- [testing](https://pkg.go.dev/testing): recorro los casos y ejecuto cada uno con `t.Run`.
-- [Ginkgo](https://github.com/onsi/ginkgo): uso `RunSpecs`, `Describe` e `It`. Mantengo las comprobaciones manuales mediante `GinkgoT()`, sin usar Gomega.
-- [GoConvey](https://github.com/smartystreets/goconvey): uso bloques `Convey` y sus aserciones `So` y `SoMsg`. En esta opción cambia también la forma de comprobar los resultados, por lo que su tiempo no mide exclusivamente el cambio de marco.
+- [testing](https://pkg.go.dev/testing).
+- [Ginkgo](https://github.com/onsi/ginkgo): mantengo las aserciones manuales mediante `GinkgoT()`, sin usar Gomega.
+- [GoConvey](https://github.com/smartystreets/goconvey): uso sus propias aserciones. En esta opción cambia también la forma de comprobar los resultados, por lo que su tiempo no mide exclusivamente el cambio de marco.
 
 ![Comparación de marcos de test](capturas/frameworks.png)
 
@@ -62,7 +51,7 @@ Los tres marcos pasan los dos casos y detectan el mismo fallo provocado en los p
 
 ### Elección
 
-Me quedo con `testing`, que tarda 153,5 ms frente a los 166,2 ms de GoConvey y los 379,7 ms de Ginkgo en las variantes probadas.
+Me quedo con `testing`, que tarda 153,5 ± 5,4 ms frente a los 166,2 ± 2,3 ms de GoConvey y los 379,7 ± 4,8 ms de Ginkgo. La diferencia con GoConvey es pequeña comparada con la de Ginkgo.
 
 ## Herramienta CLI para ejecutar los tests
 
@@ -75,7 +64,7 @@ Comparo cuánto tarda cada orden en ejecutar todos los tests del proyecto sin re
 - [`go test`](https://pkg.go.dev/cmd/go#hdr-Test_packages): busca, compila y ejecuta los tests de los paquetes.
 - [Ginkgo CLI](https://onsi.github.io/ginkgo/): también ejecuta los tests escritos con `testing`, sin que tenga que cambiarlos.
 
-[Gotestsum](https://github.com/gotestyourself/gotestsum) ejecuta `go test` y presenta sus resultados de otra manera. No lo considero un ejecutor independiente. La orden de [GoConvey](https://github.com/smartystreets/goconvey) inicia un servidor para mostrar los resultados, por lo que tampoco la incluyo en esta comparación.
+[Gotestsum](https://github.com/gotestyourself/gotestsum) utiliza `go test`. He comprobado con `gotestsum -- -vet=off -count=1 ./...` que encuentra y ejecuta los 26 tests de la versión anterior a los cambios del modelo. No he medido su tiempo en esta comparación. La orden de [GoConvey](https://github.com/smartystreets/goconvey) inicia un servidor web, por lo que no la he incluido en las mediciones de ejecución desde la terminal.
 
 ### Pruebas
 
@@ -87,16 +76,12 @@ En la copia temporal `ejecutores` están todos los tests del proyecto. He desact
 
 ### Elección
 
-Me quedo con `go test`, que tarda 239,3 ms frente a los 249,0 ms de Ginkgo CLI. Mantengo `go test ./...` en la tarea `test` del Makefile.
+Me quedo con `go test`. En las mediciones tarda 9,7 ms menos de media que Ginkgo CLI, aunque los tiempos son próximos. Mantengo `go test ./...` en la tarea `test` del Makefile.
 
-## Prueba de la HU001
+## Comprobaciones de los tests
 
-En [`repartos_test.go`](../internal/turnos/repartos_test.go), `TestHU001RepartoDePales` comprueba dos situaciones: con tres trabajadores se cubren los dos huecos de palés y el de caja; con dos trabajadores ocupados recogiendo palés, la caja queda pendiente. La reposición queda sin cubrir en ambos casos porque puede aplazarse.
+La rapidez (F de FIRST) se ha tenido en cuenta al medir las tres categorías de herramientas. Cada caso del test de reparto crea su propio reparto y utiliza fechas fijas, sin consultar servicios externos. En la revisión anterior a los cambios del modelo he ejecutado diez veces `go test -count=1 -shuffle=on ./...` y las diez han pasado. Los tests marcan los fallos al comparar los resultados obtenidos con los esperados.
 
-## F.I.R.S.T.
+Los tests de disponibilidad del issue #25 se añadieron en `3ae28ed`, antes de implementar la disponibilidad completa en `29a8b2f`. Los del reparto del #29 se añadieron en `5799531`, antes de implementar la consulta de pendientes en `95dddfe`.
 
-- Fast: en las comprobaciones del proyecto, `go test` muestra tiempos del paquete de entre 0,003 y 0,004 s. No es el tiempo de la orden completa medido con Hyperfine.
-- Independent: cada caso de `TestAsignar` crea su propio reparto. Diez ejecuciones independientes de `go test -count=1 -shuffle=on ./...` han pasado.
-- Repeatable: los tests utilizan fechas fijas, como el 24 de noviembre de 2026, sin depender de la hora del sistema.
-- Self-validating: Testify marca los fallos automáticamente. Después de cada asignación, también cuando se rechaza, `TestAsignar` comprueba qué trabajador cubre cada hueco.
-- Timely: el test de disponibilidad (#25) se añadió en `3ae28ed`, antes de implementar la comprobación en `29a8b2f`.
+También he probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `1521959`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0. Falta repetir esta prueba tras los cambios del modelo y de las dependencias.

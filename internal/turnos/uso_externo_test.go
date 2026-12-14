@@ -16,9 +16,7 @@ func TestRepartoDesdeOtroPaquete(t *testing.T) {
 	}
 
 	ana := turnos.NuevoTrabajador("Ana", []turnos.TramoHorario{tramo}, "caja")
-	plantilla := &turnos.Plantilla{}
-	plantilla.Agregar(ana)
-	reparto := turnos.NuevoRepartosDeTareas(plantilla)
+	reparto := turnos.NuevoRepartosDeTareas(ana)
 	dia := turnos.DiaDe(inicio)
 	if err := reparto.AgregarHueco(dia, "caja", tramo, false); err != nil {
 		t.Fatal(err)

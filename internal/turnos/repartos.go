@@ -17,11 +17,18 @@ var (
 )
 
 type RepartosDeTareas struct {
-	plantilla    *Plantilla
+	plantilla    map[*Trabajador]struct{}
 	huecosPorDia map[Dia][]Hueco
 }
 
-func NuevoRepartosDeTareas(plantilla *Plantilla) *RepartosDeTareas {
+func NuevoRepartosDeTareas(trabajadores ...*Trabajador) *RepartosDeTareas {
+	plantilla := make(map[*Trabajador]struct{}, len(trabajadores))
+	for _, trabajador := range trabajadores {
+		if trabajador != nil {
+			plantilla[trabajador] = struct{}{}
+		}
+	}
+
 	return &RepartosDeTareas{plantilla: plantilla}
 }
 
@@ -98,7 +105,7 @@ func (r *RepartosDeTareas) Asignar(dia Dia, indice int, trabajador *Trabajador) 
 		return err
 	}
 
-	if !r.plantilla.contiene(trabajador) {
+	if _, esDeLaPlantilla := r.plantilla[trabajador]; !esDeLaPlantilla {
 		return ErrTrabajadorAjeno
 	}
 
@@ -120,11 +127,7 @@ func (r RepartosDeTareas) Candidatos(dia Dia, indice int) ([]*Trabajador, error)
 
 	var candidatos []*Trabajador
 
-	if r.plantilla == nil {
-		return candidatos, nil
-	}
-
-	for _, trabajador := range r.plantilla.trabajadores {
+	for trabajador := range r.plantilla {
 		if r.comprobarTrabajador(*hueco, trabajador) == nil {
 			candidatos = append(candidatos, trabajador)
 		}

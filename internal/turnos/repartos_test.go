@@ -25,11 +25,7 @@ func trabajadorDePrueba(nombre string, tramo TramoHorario, tareas ...Tarea) *Tra
 
 func repartoDePrueba(t *testing.T, trabajadores []*Trabajador, dia Dia, huecos ...Hueco) *RepartosDeTareas {
 	t.Helper()
-	plantilla := &Plantilla{}
-	for _, trabajador := range trabajadores {
-		plantilla.Agregar(trabajador)
-	}
-	reparto := NuevoRepartosDeTareas(plantilla)
+	reparto := NuevoRepartosDeTareas(trabajadores...)
 	for _, hueco := range huecos {
 		if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
 			t.Fatal(err)

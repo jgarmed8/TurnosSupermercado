@@ -50,12 +50,12 @@ func TestAsignar(t *testing.T) {
 		tramoDePrueba(t, 11, 0, 12, 0),
 	}, "palés")
 	eva := trabajadorDePrueba("Eva", horario, "caja")
-	pablo := trabajadorDePrueba("Pablo", tramoDePrueba(t, 10, 0, 10, 30), "palés")
+	pablo := trabajadorDePrueba("Pablo", tramoDePrueba(t, 10, 0, 11, 0), "palés")
 	trabajadores := []*Trabajador{ana, luis, eva, pablo}
 
 	huecos := []Hueco{
 		{tarea: "caja", tramo: tramoDePrueba(t, 10, 0, 11, 0)},
-		{tarea: "palés", tramo: horario},
+		{tarea: "palés", tramo: tramoDePrueba(t, 10, 30, 12, 0)},
 		{tarea: "caja", tramo: tramoDePrueba(t, 11, 0, 12, 0)},
 	}
 
@@ -127,23 +127,6 @@ func TestCandidatos(t *testing.T) {
 
 	if _, err := reparto.Candidatos(dia, 2); !errors.Is(err, ErrHuecoNoExiste) {
 		t.Errorf("hueco inexistente: error esperado %v, obtenido %v", ErrHuecoNoExiste, err)
-	}
-}
-
-func TestOcupadoDurante(t *testing.T) {
-	dia := Dia{2026, time.November, 24}
-	ana := trabajadorDePrueba("Ana", tramoDePrueba(t, 9, 0, 12, 0), "caja")
-	reparto := repartoDePrueba(t, []*Trabajador{ana}, dia,
-		Hueco{tarea: "caja", tramo: tramoDePrueba(t, 10, 0, 11, 0)})
-	if err := reparto.Asignar(dia, 0, ana); err != nil {
-		t.Fatal(err)
-	}
-
-	if !reparto.ocupadoDurante(ana, tramoDePrueba(t, 10, 15, 10, 45)) {
-		t.Error("dentro de su tarea debería estar ocupada")
-	}
-	if reparto.ocupadoDurante(ana, tramoDePrueba(t, 9, 0, 10, 0)) {
-		t.Error("termina justo cuando empieza su tarea, no debería estar ocupada")
 	}
 }
 

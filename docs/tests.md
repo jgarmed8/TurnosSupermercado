@@ -84,4 +84,4 @@ La rapidez (F de FIRST) se ha tenido en cuenta al medir las tres categorías de 
 
 Los tests de disponibilidad del issue #25 se añadieron en `3ae28ed`, antes de implementar la disponibilidad completa en `29a8b2f`. Los del reparto del #29 se añadieron en `5799531`, antes de implementar la consulta de pendientes en `95dddfe`.
 
-También he probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `1521959`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0. Falta repetir esta prueba tras los cambios del modelo y de las dependencias.
+También he probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `e0523e8`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.

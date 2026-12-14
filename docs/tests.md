@@ -8,9 +8,9 @@ He buscado alternativas en el apartado de testing de [Awesome Go](https://github
 
 ## Mediciones
 
-Las pruebas parten del commit `697aa92`, en copias temporales fuera del repositorio. Para las aserciones y los marcos he utilizado los dos casos de `TestHU001RepartoDePales`; para los ejecutores, todos los tests del proyecto.
+Las pruebas parten del commit `697aa92`, en copias temporales fuera del repositorio. Para las aserciones y los marcos he utilizado los dos casos de `TestHU001RepartoDePales` y, para los ejecutores, todos los tests del proyecto.
 
-He medido con [Hyperfine](https://github.com/sharkdp/hyperfine) en Linux, con tres calentamientos y treinta ejecuciones por opción. `-count=1` evita reutilizar los resultados de `go test`, pero se conserva la caché de compilación. Los tiempos corresponden a la orden completa, no solo a las aserciones o al código de los tests.
+He realizado las mediciones con [Hyperfine](https://github.com/sharkdp/hyperfine) en Linux, con tres calentamientos y treinta ejecuciones por opción. Los resultados se expresan como media ± desviación estándar. Con `-count=1` evito reutilizar los resultados de `go test`, manteniendo la caché de compilación. Los tiempos corresponden a la ejecución de la orden completa. Estas mediciones tienen en cuenta la rapidez, correspondiente a la F de FIRST.
 
 ## Biblioteca de aserciones
 
@@ -47,7 +47,7 @@ Comparo cuánto tarda `go test` al ejecutar los dos casos de la HU001 con cada m
 
 ![Comparación de marcos de test](capturas/frameworks.png)
 
-Los tres marcos pasan los dos casos y detectan el mismo fallo provocado en los pendientes.
+Los tres marcos pasan los dos casos de la HU001.
 
 ### Elección
 
@@ -77,5 +77,7 @@ En la copia temporal `ejecutores` están todos los tests del proyecto. He desact
 Me quedo con `go test`. En las mediciones tarda 9,7 ms menos de media que Ginkgo CLI, aunque los tiempos son próximos. Mantengo `go test ./...` en la tarea `test` del Makefile.
 
 ## Comprobaciones de los tests
+
+Cada caso de la HU001 crea su propio reparto y utiliza fechas fijas, siguiendo los principios de independencia y repetibilidad de FIRST.
 
 He probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `f14309f`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.

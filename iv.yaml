@@ -5,4 +5,4 @@ automatizar:
   fichero: Makefile
   orden: make
 
-test: internal/turnos/repartos_test.go
+test: internal/turnos/uso_externo_test.go

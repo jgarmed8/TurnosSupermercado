@@ -7,24 +7,6 @@ import (
 	"strings"
 )
 
-type HuecoNoExisteError struct {
-	Dia    Dia
-	Indice int
-}
-
-func (e HuecoNoExisteError) Error() string {
-	return fmt.Sprintf("el %d/%d/%d no tiene el hueco %d", e.Dia.numero, e.Dia.mes, e.Dia.anio, e.Indice)
-}
-
-type HuecoCubiertoError struct {
-	CubiertoPor string
-	Nombre      string
-}
-
-func (e HuecoCubiertoError) Error() string {
-	return fmt.Sprintf("el hueco ya lo cubre %s (%s)", e.Nombre, e.CubiertoPor)
-}
-
 type HorarioInvalidoError struct {
 	Dia   Dia
 	Tramo TramoHorario
@@ -50,42 +32,12 @@ func (e TrabajadorRepetidoError) Error() string {
 	return fmt.Sprintf("ya hay un trabajador con teléfono %s en la plantilla", e.Telefono)
 }
 
-type TrabajadorAjenoError struct {
-	Telefono string
+type SinSolucionError struct {
+	Dia Dia
 }
 
-func (e TrabajadorAjenoError) Error() string {
-	return fmt.Sprintf("no hay ningún trabajador con teléfono %s en la plantilla", e.Telefono)
-}
-
-type TareaNoPermitidaError struct {
-	Telefono string
-	Nombre   string
-	Tarea    Tarea
-}
-
-func (e TareaNoPermitidaError) Error() string {
-	return fmt.Sprintf("%s (%s) no puede hacer %s", e.Nombre, e.Telefono, e.Tarea)
-}
-
-type SinDisponibilidadError struct {
-	Telefono string
-	Nombre   string
-	Tramo    TramoHorario
-}
-
-func (e SinDisponibilidadError) Error() string {
-	return fmt.Sprintf("%s (%s) no está disponible de %s a %s", e.Nombre, e.Telefono, e.Tramo.inicio.Format("15:04"), e.Tramo.fin.Format("15:04"))
-}
-
-type TrabajadorOcupadoError struct {
-	Telefono string
-	Nombre   string
-	Tarea    Tarea
-}
-
-func (e TrabajadorOcupadoError) Error() string {
-	return fmt.Sprintf("%s (%s) ya está en %s a esa hora", e.Nombre, e.Telefono, e.Tarea)
+func (e SinSolucionError) Error() string {
+	return fmt.Sprintf("con los trabajadores disponibles no se pueden cubrir todas las tareas necesarias del %d/%d/%d", e.Dia.numero, e.Dia.mes, e.Dia.anio)
 }
 
 type RepartosDeTareas struct {
@@ -93,7 +45,7 @@ type RepartosDeTareas struct {
 	huecosPorDia map[Dia][]Hueco
 }
 
-func (r *RepartosDeTareas) AgregarTrabajador(telefono, nombre string, disponibilidad []TramoHorario, tareas ...Tarea) error {
+func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []TramoHorario, tareas ...Tarea) error {
 	if len(telefono) != 9 || strings.Trim(telefono, "0123456789") != "" {
 		return TelefonoInvalidoError{Telefono: telefono}
 	}
@@ -106,7 +58,7 @@ func (r *RepartosDeTareas) AgregarTrabajador(telefono, nombre string, disponibil
 		r.plantilla = make(map[string]Trabajador)
 	}
 
-	r.plantilla[telefono] = nuevoTrabajador(nombre, disponibilidad, tareas...)
+	r.plantilla[telefono] = nuevoTrabajador(disponibilidad, tareas...)
 
 	return nil
 }
@@ -129,98 +81,80 @@ func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario
 	return nil
 }
 
-func (r RepartosDeTareas) tareaDurante(telefono string, tramo TramoHorario) (Tarea, bool) {
+func (r RepartosDeTareas) ocupadoDurante(telefono string, tramo TramoHorario) bool {
 	for _, huecos := range r.huecosPorDia {
 		for _, hueco := range huecos {
 			if hueco.ocupaA(telefono, tramo) {
-				return hueco.tarea, true
+				return true
 			}
 		}
 	}
 
-	return "", false
+	return false
 }
 
-func (r RepartosDeTareas) huecoPendiente(dia Dia, indice int) (*Hueco, error) {
-	huecos := r.huecosPorDia[dia]
-
-	if indice < 0 || indice >= len(huecos) {
-		return nil, HuecoNoExisteError{Dia: dia, Indice: indice}
-	}
-
-	hueco := &huecos[indice]
-
-	if hueco.cubiertoPor != "" {
-		return nil, HuecoCubiertoError{CubiertoPor: hueco.cubiertoPor, Nombre: r.plantilla[hueco.cubiertoPor].nombre}
-	}
-
-	return hueco, nil
-}
-
-func (r RepartosDeTareas) comprobarTrabajador(hueco Hueco, telefono string) error {
-	trabajador := r.plantilla[telefono]
-
-	if !trabajador.puedeRealizar(hueco.tarea) {
-		return TareaNoPermitidaError{Telefono: telefono, Nombre: trabajador.nombre, Tarea: hueco.tarea}
-	}
-
-	if !trabajador.disponibleDurante(hueco.tramo) {
-		return SinDisponibilidadError{Telefono: telefono, Nombre: trabajador.nombre, Tramo: hueco.tramo}
-	}
-
-	if tarea, ocupado := r.tareaDurante(telefono, hueco.tramo); ocupado {
-		return TrabajadorOcupadoError{Telefono: telefono, Nombre: trabajador.nombre, Tarea: tarea}
-	}
-
-	return nil
-}
-
-func (r *RepartosDeTareas) Asignar(dia Dia, indice int, telefono string) error {
-	hueco, err := r.huecoPendiente(dia, indice)
-
-	if err != nil {
-		return err
-	}
-
-	if _, esDeLaPlantilla := r.plantilla[telefono]; !esDeLaPlantilla {
-		return TrabajadorAjenoError{Telefono: telefono}
-	}
-
-	if err := r.comprobarTrabajador(*hueco, telefono); err != nil {
-		return err
-	}
-
-	hueco.cubiertoPor = telefono
-
-	return nil
-}
-
-func (r RepartosDeTareas) Candidatos(dia Dia, indice int) ([]string, error) {
-	hueco, err := r.huecoPendiente(dia, indice)
-
-	if err != nil {
-		return nil, err
-	}
-
+func (r RepartosDeTareas) candidatos(hueco Hueco) []string {
 	var candidatos []string
 
 	for _, telefono := range slices.Sorted(maps.Keys(r.plantilla)) {
-		if r.comprobarTrabajador(*hueco, telefono) == nil {
+		trabajador := r.plantilla[telefono]
+
+		if trabajador.puedeRealizar(hueco.tarea) && trabajador.disponibleDurante(hueco.tramo) && !r.ocupadoDurante(telefono, hueco.tramo) {
 			candidatos = append(candidatos, telefono)
 		}
 	}
 
-	return candidatos, nil
+	return candidatos
 }
 
-func (r RepartosDeTareas) PendientesObligatorios(dia Dia) []int {
-	var pendientes []int
+func (r *RepartosDeTareas) Repartir(dia Dia) ([]string, error) {
+	huecos := r.huecosPorDia[dia]
+	anteriores := slices.Clone(huecos)
 
-	for indice, hueco := range r.huecosPorDia[dia] {
-		if hueco.pendienteObligatorio() {
-			pendientes = append(pendientes, indice)
+	for indice := range huecos {
+		huecos[indice].cubiertoPor = ""
+	}
+
+	if !r.cubrirObligatoriosDesde(dia, 0) {
+		copy(huecos, anteriores)
+		return nil, SinSolucionError{Dia: dia}
+	}
+
+	cubiertos := make([]string, len(huecos))
+
+	for indice := range huecos {
+		if huecos[indice].cubiertoPor == "" {
+			if candidatos := r.candidatos(huecos[indice]); len(candidatos) > 0 {
+				huecos[indice].cubiertoPor = candidatos[0]
+			}
+		}
+
+		cubiertos[indice] = huecos[indice].cubiertoPor
+	}
+
+	return cubiertos, nil
+}
+
+func (r *RepartosDeTareas) cubrirObligatoriosDesde(dia Dia, indice int) bool {
+	huecos := r.huecosPorDia[dia]
+
+	for indice < len(huecos) && !huecos[indice].pendienteObligatorio() {
+		indice++
+	}
+
+	if indice == len(huecos) {
+		return true
+	}
+
+	for _, telefono := range r.candidatos(huecos[indice]) {
+		huecos[indice].cubiertoPor = telefono
+
+		if r.cubrirObligatoriosDesde(dia, indice+1) {
+			return true
 		}
 	}
 
-	return pendientes
+	huecos[indice].cubiertoPor = ""
+
+	return false
 }

@@ -6,19 +6,17 @@ import (
 )
 
 type Trabajador struct {
-	nombre           string
 	disponibilidad   []TramoHorario
 	tareasPermitidas map[Tarea]struct{}
 }
 
-func nuevoTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
+func nuevoTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
 	permitidas := make(map[Tarea]struct{}, len(tareas))
 	for _, tarea := range tareas {
 		permitidas[tarea] = struct{}{}
 	}
 
 	return Trabajador{
-		nombre:           nombre,
 		disponibilidad:   slices.Clone(disponibilidad),
 		tareasPermitidas: permitidas,
 	}

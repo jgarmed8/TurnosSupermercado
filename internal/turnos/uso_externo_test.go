@@ -10,69 +10,125 @@ import (
 )
 
 func TestHU001RepartoDePales(t *testing.T) {
-	inicio := time.Date(2026, time.November, 24, 10, 0, 0, 0, time.UTC)
-	horario, err := turnos.NewTramoHorario(inicio, inicio.Add(2*time.Hour))
+	diez := time.Date(2026, time.November, 24, 10, 0, 0, 0, time.UTC)
+	horario, err := turnos.NewTramoHorario(diez, diez.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	dia := turnos.DiaDe(inicio)
-	disponibilidad := []turnos.TramoHorario{horario}
+	hastaLasOnce, err := turnos.NewTramoHorario(diez, diez.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dia := turnos.DiaDe(diez)
 
-	const ana, luis, eva = "600000001", "600000002", "600000003"
-	tareas := map[string][]turnos.Tarea{ana: {"palés", "caja"}, luis: {"palés"}, eva: {"caja"}}
-	nombres := map[string]string{ana: "Ana", luis: "Luis", eva: "Eva"}
+	const ana, luis, eva, marta = "600000001", "600000002", "600000003", "600000004"
 
 	casos := []struct {
-		nombre         string
-		trabajadores   []string
-		candidatosCaja []string
-		trabajadorCaja string
-		errorCaja      error
-		pendientes     []int
+		nombre       string
+		trabajadores map[string][]turnos.Tarea
+		seVaALasOnce string
+		pales        []string
+		caja         string
+		reposicion   []string
+		esperado     error
 	}{
-		{"personal suficiente", []string{ana, luis, eva}, []string{eva}, eva, nil, nil},
-		{"falta personal", []string{ana, luis}, nil, ana, turnos.TrabajadorOcupadoError{Telefono: ana, Nombre: "Ana", Tarea: "palés"}, []int{2}},
+		{"Ana se queda en caja", map[string][]turnos.Tarea{
+			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"},
+		}, "", []string{luis, eva}, ana, []string{"", ""}, nil},
+		{"Marta repone, pero no dos cosas a la vez", map[string][]turnos.Tarea{
+			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"}, marta: {"reposición"},
+		}, "", []string{luis, eva}, ana, []string{marta, ""}, nil},
+		{"Eva se va a las 11", map[string][]turnos.Tarea{
+			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"},
+		}, eva, nil, "", nil, turnos.SinSolucionError{Dia: dia}},
 	}
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			reparto := &turnos.RepartosDeTareas{}
-			for _, telefono := range caso.trabajadores {
-				if err := reparto.AgregarTrabajador(telefono, nombres[telefono], disponibilidad, tareas[telefono]...); err != nil {
+			for telefono, tareas := range caso.trabajadores {
+				disponibilidad := horario
+				if telefono == caso.seVaALasOnce {
+					disponibilidad = hastaLasOnce
+				}
+				if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, tareas...); err != nil {
 					t.Fatal(err)
 				}
 			}
-			for _, tarea := range []turnos.Tarea{"palés", "palés", "caja"} {
+			for _, tarea := range []turnos.Tarea{"palés", "palés"} {
 				if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if err := reparto.AgregarHueco(dia, "reposición", horario, true); err != nil {
+			if _, err := reparto.Repartir(dia); err != nil {
 				t.Fatal(err)
 			}
-
-			for indice, trabajador := range []string{ana, luis} {
-				if err := reparto.Asignar(dia, indice, trabajador); err != nil {
+			if err := reparto.AgregarHueco(dia, "caja", horario, false); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				if err := reparto.AgregarHueco(dia, "reposición", horario, true); err != nil {
 					t.Fatal(err)
 				}
 			}
 
-			candidatos, err := reparto.Candidatos(dia, 2)
-			if err != nil || !slices.Equal(candidatos, caso.candidatosCaja) {
-				t.Fatalf("candidatos para caja: esperados %v, obtenidos %v (error %v)", caso.candidatosCaja, candidatos, err)
+			cubiertos, err := reparto.Repartir(dia)
+			if !errors.Is(err, caso.esperado) {
+				t.Fatalf("error esperado %v, obtenido %v", caso.esperado, err)
+			}
+			if err != nil {
+				return
 			}
 
-			if err := reparto.Asignar(dia, 2, caso.trabajadorCaja); !errors.Is(err, caso.errorCaja) {
-				t.Fatalf("asignar la caja: error esperado %v, obtenido %v", caso.errorCaja, err)
+			if len(cubiertos) != 5 {
+				t.Fatalf("esperado quién cubre cada uno de los 5 huecos, obtenido %v", cubiertos)
 			}
-
-			if pendientes := reparto.PendientesObligatorios(dia); !slices.Equal(pendientes, caso.pendientes) {
-				t.Errorf("pendientes esperados %v, obtenidos %v", caso.pendientes, pendientes)
-			}
-
-			if _, err := reparto.Candidatos(dia, 3); err != nil {
-				t.Errorf("la reposición debería seguir guardada y sin cubrir: %v", err)
+			pales := slices.Sorted(slices.Values(cubiertos[:2]))
+			if !slices.Equal(pales, caso.pales) || cubiertos[2] != caso.caja || !slices.Equal(cubiertos[3:], caso.reposicion) {
+				t.Errorf("esperado palés %v, caja %q y reposición %q; obtenido %q", caso.pales, caso.caja, caso.reposicion, cubiertos)
 			}
 		})
+	}
+}
+
+func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
+	lunes := time.Date(2026, time.November, 23, 0, 0, 0, 0, time.UTC)
+	martes := lunes.AddDate(0, 0, 1)
+	tramo := func(desde, hasta time.Duration) turnos.TramoHorario {
+		t.Helper()
+		tramo, err := turnos.NewTramoHorario(lunes.Add(desde), lunes.Add(hasta))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tramo
+	}
+
+	const ana, luis = "600000001", "600000002"
+	reparto := &turnos.RepartosDeTareas{}
+	for _, telefono := range []string{ana, luis} {
+		if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour, 25*time.Hour), false); err != nil {
+		t.Fatal(err)
+	}
+	if cubiertos, err := reparto.Repartir(turnos.DiaDe(lunes)); err != nil || !slices.Equal(cubiertos, []string{ana}) {
+		t.Fatalf("el lunes los palés tendrían que ser para Ana: %v, %v", cubiertos, err)
+	}
+
+	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reparto.Repartir(turnos.DiaDe(lunes)); !errors.Is(err, turnos.SinSolucionError{Dia: turnos.DiaDe(lunes)}) {
+		t.Fatalf("nadie puede hacer la caja, error obtenido: %v", err)
+	}
+
+	if err := reparto.AgregarHueco(turnos.DiaDe(martes), "palés", tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), false); err != nil {
+		t.Fatal(err)
+	}
+	if cubiertos, err := reparto.Repartir(turnos.DiaDe(martes)); err != nil || !slices.Equal(cubiertos, []string{luis}) {
+		t.Errorf("Ana sigue con los palés del lunes hasta la 1, así que los del martes a las 00:30 son para Luis: %v, %v", cubiertos, err)
 	}
 }

@@ -1,14 +1,14 @@
 # Herramientas para los tests
 
-Necesito comprobar que Juan puede repartir las tareas entre los trabajadores teniendo en cuenta sus horarios, las tareas que pueden hacer y las que ya tienen asignadas.
+Necesito comprobar que Juan puede obtener un reparto que cubra las tareas obligatorias del día, respetando la disponibilidad y las tareas permitidas de cada trabajador, o saber que no existe una solución.
 
 ## Criterios de búsqueda
 
-He buscado alternativas en el apartado de testing de [Awesome Go](https://github.com/avelino/awesome-go#testing) y he consultado la [documentación de Go](https://pkg.go.dev/testing). Para las aserciones comparo cuatro formas de comprobar los resultados: sin biblioteca, con funciones de aserción (Testify), con un comparador (go-cmp) y con matchers (Gomega). Para los marcos comparo `testing` con dos alternativas de estilo BDD, Ginkgo y GoConvey. En la CLI considero las órdenes que ejecutan los tests unitarios, no las que solo presentan sus resultados.
+He consultado la [documentación de Go](https://pkg.go.dev/testing) y el apartado de testing de [Awesome Go](https://github.com/avelino/awesome-go#testing). Distingo las bibliotecas de aserciones, los marcos que permiten organizar los tests y las órdenes que los ejecutan. Para estas últimas considero las que ejecutan los tests unitarios del proyecto, no las que se limitan a presentar sus resultados o a mantener un servidor abierto.
 
 ## Mediciones
 
-Las pruebas parten del commit `697aa92`, en copias temporales fuera del repositorio. Para las aserciones y los marcos he utilizado los dos casos de `TestHU001RepartoDePales` y, para los ejecutores, todos los tests del proyecto.
+Las pruebas parten del commit `697aa92`, en copias temporales fuera del repositorio. Para las aserciones y los marcos he utilizado los dos casos de `TestHU001RepartoDePales` y, para los ejecutores, todos los tests del proyecto. En ese momento se comprobaban las asignaciones manuales, los candidatos y los huecos pendientes, así que estas mediciones no corresponden al reparto actual.
 
 He realizado las mediciones con [Hyperfine](https://github.com/sharkdp/hyperfine) en Linux, con tres calentamientos y treinta ejecuciones por opción. Los resultados se expresan como media ± desviación estándar. Con `-count=1` evito reutilizar los resultados de `go test`, manteniendo la caché de compilación. Los tiempos corresponden a la ejecución de la orden completa. Estas mediciones tienen en cuenta la rapidez, correspondiente a la F de FIRST.
 
@@ -16,22 +16,21 @@ He realizado las mediciones con [Hyperfine](https://github.com/sharkdp/hyperfine
 
 ### Criterios
 
-Comparo lo que tarda `go test -count=1` en ejecutar los dos casos de la HU001 con cada opción. En estos tests necesito comprobar los candidatos de cada hueco, los errores al intentar asignar un trabajador y los huecos obligatorios que quedan pendientes.
+Las alternativas deben permitir comprobar los resultados y los errores esperados de los dos casos del reparto. Entre las que permiten realizar estas comprobaciones, comparo el tiempo de `go test -count=1`, porque es una operación que repito al modificar el código.
 
 ### Opciones
 
-- Sin biblioteca: uso `if`, `errors.Is` y `slices.Equal`, y marco los fallos con `t.Fatal` o `t.Fatalf`.
-- [go-cmp](https://github.com/google/go-cmp): uso `cmp.Diff` para comparar los candidatos y los pendientes. Mantengo los `if` para indicar los fallos. `EquateComparable` compara los punteros a los trabajadores y `EquateEmpty` hace equivalentes las colecciones vacías y `nil`, igual que `slices.Equal`.
-- [Testify](https://github.com/stretchr/testify): uso `require.NoError`, `require.ErrorIs`, `require.True` y `require.Nil` en el test.
-- [Gomega](https://github.com/onsi/gomega): creo el objeto con `NewWithT(t)` y uso `Expect` con matchers. Mantengo `errors.Is` y `slices.Equal` para comprobar los errores y las referencias de los trabajadores de la misma manera.
+- Sin biblioteca de aserciones: 149,0 ± 3,3 ms.
+- [Testify](https://github.com/stretchr/testify): 258,4 ± 5,7 ms.
+- [Gomega](https://github.com/onsi/gomega): 274,7 ± 3,6 ms.
 
 ![Comparación de aserciones con la HU001](capturas/aserciones-hu001.png)
 
+La captura original incluye también go-cmp. No lo considero una biblioteca de aserciones: compara valores, pero no marca el test como fallido por sí mismo.
+
 ### Elección
 
-Sin biblioteca los tests tardan 149,0 ± 3,3 ms, frente a los 173,3 ± 2,8 ms de go-cmp, los 258,4 ± 5,7 ms de Testify y los 274,7 ± 3,6 ms de Gomega.
-
-Me quedo con las comprobaciones sin biblioteca de aserciones, ya que puedo comprobar los resultados que necesito y es la opción que menos tarda en las pruebas que he realizado.
+Al principio elegí Testify porque reducía la complejidad ciclomática de los tests. Tras el comentario de JJ dejé de utilizar ese criterio y volví a comparar las opciones con Hyperfine. Me quedo con las comprobaciones sin biblioteca de aserciones porque permiten comprobar los resultados que necesito y son las que menos tardan en las pruebas que he realizado.
 
 ## Marco de tests
 
@@ -80,4 +79,6 @@ Me quedo con `go test`. En las mediciones tarda 9,7 ms menos de media que Ginkgo
 
 Cada caso de la HU001 crea su propio reparto y utiliza fechas fijas, siguiendo los principios de independencia y repetibilidad de FIRST.
 
-He probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `f14309f`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.
+Los tests actuales comprueban que se encuentra un reparto válido si existe, que las tareas aplazables pueden quedar pendientes, que un trabajador puede realizar tareas consecutivas y que, si no hay solución, se conservan las asignaciones anteriores.
+
+He probado `GOFLAGS=-count=1 make test` sobre una copia de los fuentes del commit `30b9c44`, obtenida con `git archive HEAD` y sin permisos de escritura (`chmod -R a-w`). La orden terminó con código 0.

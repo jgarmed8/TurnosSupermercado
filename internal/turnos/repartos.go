@@ -1,6 +1,11 @@
 package turnos
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
 
 type HuecoNoExisteError struct {
 	Dia    Dia
@@ -12,11 +17,12 @@ func (e HuecoNoExisteError) Error() string {
 }
 
 type HuecoCubiertoError struct {
-	CubiertoPor *Trabajador
+	CubiertoPor string
+	Nombre      string
 }
 
 func (e HuecoCubiertoError) Error() string {
-	return fmt.Sprintf("el hueco ya lo cubre %s", e.CubiertoPor.nombre)
+	return fmt.Sprintf("el hueco ya lo cubre %s (%s)", e.Nombre, e.CubiertoPor)
 }
 
 type HorarioInvalidoError struct {
@@ -28,55 +34,81 @@ func (e HorarioInvalidoError) Error() string {
 	return fmt.Sprintf("el tramo de %s a %s no vale para el %d/%d/%d", e.Tramo.inicio.Format("15:04"), e.Tramo.fin.Format("15:04"), e.Dia.numero, e.Dia.mes, e.Dia.anio)
 }
 
+type TelefonoInvalidoError struct {
+	Telefono string
+}
+
+func (e TelefonoInvalidoError) Error() string {
+	return fmt.Sprintf("el teléfono %q no tiene 9 cifras", e.Telefono)
+}
+
+type TrabajadorRepetidoError struct {
+	Telefono string
+}
+
+func (e TrabajadorRepetidoError) Error() string {
+	return fmt.Sprintf("ya hay un trabajador con teléfono %s en la plantilla", e.Telefono)
+}
+
 type TrabajadorAjenoError struct {
-	Trabajador *Trabajador
+	Telefono string
 }
 
 func (e TrabajadorAjenoError) Error() string {
-	return fmt.Sprintf("%s no es de la plantilla", e.Trabajador.nombre)
+	return fmt.Sprintf("no hay ningún trabajador con teléfono %s en la plantilla", e.Telefono)
 }
 
 type TareaNoPermitidaError struct {
-	Trabajador *Trabajador
-	Tarea      Tarea
+	Telefono string
+	Nombre   string
+	Tarea    Tarea
 }
 
 func (e TareaNoPermitidaError) Error() string {
-	return fmt.Sprintf("%s no puede hacer %s", e.Trabajador.nombre, e.Tarea)
+	return fmt.Sprintf("%s (%s) no puede hacer %s", e.Nombre, e.Telefono, e.Tarea)
 }
 
 type SinDisponibilidadError struct {
-	Trabajador *Trabajador
-	Tramo      TramoHorario
+	Telefono string
+	Nombre   string
+	Tramo    TramoHorario
 }
 
 func (e SinDisponibilidadError) Error() string {
-	return fmt.Sprintf("%s no está disponible de %s a %s", e.Trabajador.nombre, e.Tramo.inicio.Format("15:04"), e.Tramo.fin.Format("15:04"))
+	return fmt.Sprintf("%s (%s) no está disponible de %s a %s", e.Nombre, e.Telefono, e.Tramo.inicio.Format("15:04"), e.Tramo.fin.Format("15:04"))
 }
 
 type TrabajadorOcupadoError struct {
-	Trabajador *Trabajador
-	Tarea      Tarea
+	Telefono string
+	Nombre   string
+	Tarea    Tarea
 }
 
 func (e TrabajadorOcupadoError) Error() string {
-	return fmt.Sprintf("%s ya está en %s a esa hora", e.Trabajador.nombre, e.Tarea)
+	return fmt.Sprintf("%s (%s) ya está en %s a esa hora", e.Nombre, e.Telefono, e.Tarea)
 }
 
 type RepartosDeTareas struct {
-	plantilla    map[*Trabajador]struct{}
+	plantilla    map[string]Trabajador
 	huecosPorDia map[Dia][]Hueco
 }
 
-func NewRepartosDeTareas(trabajadores ...*Trabajador) *RepartosDeTareas {
-	plantilla := make(map[*Trabajador]struct{}, len(trabajadores))
-	for _, trabajador := range trabajadores {
-		if trabajador != nil {
-			plantilla[trabajador] = struct{}{}
-		}
+func (r *RepartosDeTareas) AgregarTrabajador(telefono, nombre string, disponibilidad []TramoHorario, tareas ...Tarea) error {
+	if len(telefono) != 9 || strings.Trim(telefono, "0123456789") != "" {
+		return TelefonoInvalidoError{Telefono: telefono}
 	}
 
-	return &RepartosDeTareas{plantilla: plantilla}
+	if _, repetido := r.plantilla[telefono]; repetido {
+		return TrabajadorRepetidoError{Telefono: telefono}
+	}
+
+	if r.plantilla == nil {
+		r.plantilla = make(map[string]Trabajador)
+	}
+
+	r.plantilla[telefono] = nuevoTrabajador(nombre, disponibilidad, tareas...)
+
+	return nil
 }
 
 func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario, aplazable bool) error {
@@ -97,10 +129,10 @@ func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario
 	return nil
 }
 
-func (r RepartosDeTareas) tareaDurante(trabajador *Trabajador, tramo TramoHorario) (Tarea, bool) {
+func (r RepartosDeTareas) tareaDurante(telefono string, tramo TramoHorario) (Tarea, bool) {
 	for _, huecos := range r.huecosPorDia {
 		for _, hueco := range huecos {
-			if hueco.ocupaA(trabajador, tramo) {
+			if hueco.ocupaA(telefono, tramo) {
 				return hueco.tarea, true
 			}
 		}
@@ -118,61 +150,63 @@ func (r RepartosDeTareas) huecoPendiente(dia Dia, indice int) (*Hueco, error) {
 
 	hueco := &huecos[indice]
 
-	if hueco.cubiertoPor != nil {
-		return nil, HuecoCubiertoError{CubiertoPor: hueco.cubiertoPor}
+	if hueco.cubiertoPor != "" {
+		return nil, HuecoCubiertoError{CubiertoPor: hueco.cubiertoPor, Nombre: r.plantilla[hueco.cubiertoPor].nombre}
 	}
 
 	return hueco, nil
 }
 
-func (r RepartosDeTareas) comprobarTrabajador(hueco Hueco, trabajador *Trabajador) error {
+func (r RepartosDeTareas) comprobarTrabajador(hueco Hueco, telefono string) error {
+	trabajador := r.plantilla[telefono]
+
 	if !trabajador.puedeRealizar(hueco.tarea) {
-		return TareaNoPermitidaError{Trabajador: trabajador, Tarea: hueco.tarea}
+		return TareaNoPermitidaError{Telefono: telefono, Nombre: trabajador.nombre, Tarea: hueco.tarea}
 	}
 
 	if !trabajador.disponibleDurante(hueco.tramo) {
-		return SinDisponibilidadError{Trabajador: trabajador, Tramo: hueco.tramo}
+		return SinDisponibilidadError{Telefono: telefono, Nombre: trabajador.nombre, Tramo: hueco.tramo}
 	}
 
-	if tarea, ocupado := r.tareaDurante(trabajador, hueco.tramo); ocupado {
-		return TrabajadorOcupadoError{Trabajador: trabajador, Tarea: tarea}
+	if tarea, ocupado := r.tareaDurante(telefono, hueco.tramo); ocupado {
+		return TrabajadorOcupadoError{Telefono: telefono, Nombre: trabajador.nombre, Tarea: tarea}
 	}
 
 	return nil
 }
 
-func (r *RepartosDeTareas) Asignar(dia Dia, indice int, trabajador *Trabajador) error {
+func (r *RepartosDeTareas) Asignar(dia Dia, indice int, telefono string) error {
 	hueco, err := r.huecoPendiente(dia, indice)
 
 	if err != nil {
 		return err
 	}
 
-	if _, esDeLaPlantilla := r.plantilla[trabajador]; !esDeLaPlantilla {
-		return TrabajadorAjenoError{Trabajador: trabajador}
+	if _, esDeLaPlantilla := r.plantilla[telefono]; !esDeLaPlantilla {
+		return TrabajadorAjenoError{Telefono: telefono}
 	}
 
-	if err := r.comprobarTrabajador(*hueco, trabajador); err != nil {
+	if err := r.comprobarTrabajador(*hueco, telefono); err != nil {
 		return err
 	}
 
-	hueco.cubiertoPor = trabajador
+	hueco.cubiertoPor = telefono
 
 	return nil
 }
 
-func (r RepartosDeTareas) Candidatos(dia Dia, indice int) ([]*Trabajador, error) {
+func (r RepartosDeTareas) Candidatos(dia Dia, indice int) ([]string, error) {
 	hueco, err := r.huecoPendiente(dia, indice)
 
 	if err != nil {
 		return nil, err
 	}
 
-	var candidatos []*Trabajador
+	var candidatos []string
 
-	for trabajador := range r.plantilla {
-		if r.comprobarTrabajador(*hueco, trabajador) == nil {
-			candidatos = append(candidatos, trabajador)
+	for _, telefono := range slices.Sorted(maps.Keys(r.plantilla)) {
+		if r.comprobarTrabajador(*hueco, telefono) == nil {
+			candidatos = append(candidatos, telefono)
 		}
 	}
 

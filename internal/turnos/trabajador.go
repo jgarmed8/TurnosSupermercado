@@ -11,20 +11,20 @@ type Trabajador struct {
 	tareasPermitidas map[Tarea]struct{}
 }
 
-func NewTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tarea) *Trabajador {
+func nuevoTrabajador(nombre string, disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
 	permitidas := make(map[Tarea]struct{}, len(tareas))
 	for _, tarea := range tareas {
 		permitidas[tarea] = struct{}{}
 	}
 
-	return &Trabajador{
+	return Trabajador{
 		nombre:           nombre,
 		disponibilidad:   slices.Clone(disponibilidad),
 		tareasPermitidas: permitidas,
 	}
 }
 
-func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
+func (t Trabajador) disponibleDurante(hueco TramoHorario) bool {
 	tramos := slices.Clone(t.disponibilidad)
 
 	sort.Slice(tramos, func(i, j int) bool {
@@ -46,7 +46,7 @@ func (t *Trabajador) disponibleDurante(hueco TramoHorario) bool {
 	return !cubiertoHasta.Before(hueco.fin)
 }
 
-func (t *Trabajador) puedeRealizar(tarea Tarea) bool {
+func (t Trabajador) puedeRealizar(tarea Tarea) bool {
 	_, permitida := t.tareasPermitidas[tarea]
 	return permitida
 }

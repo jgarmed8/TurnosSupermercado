@@ -19,13 +19,20 @@ func tramoDePrueba(t *testing.T, hi, mi, hf, mf int) TramoHorario {
 	return tramo
 }
 
-func trabajadorDePrueba(nombre string, tramo TramoHorario, tareas ...Tarea) *Trabajador {
-	return NewTrabajador(nombre, []TramoHorario{tramo}, tareas...)
+type trabajadorDePrueba struct {
+	telefono, nombre string
+	disponibilidad   []TramoHorario
+	tareas           []Tarea
 }
 
-func repartoDePrueba(t *testing.T, trabajadores []*Trabajador, dia Dia, huecos ...Hueco) *RepartosDeTareas {
+func repartoDePrueba(t *testing.T, trabajadores []trabajadorDePrueba, dia Dia, huecos ...Hueco) *RepartosDeTareas {
 	t.Helper()
-	reparto := NewRepartosDeTareas(trabajadores...)
+	reparto := &RepartosDeTareas{}
+	for _, trabajador := range trabajadores {
+		if err := reparto.AgregarTrabajador(trabajador.telefono, trabajador.nombre, trabajador.disponibilidad, trabajador.tareas...); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, hueco := range huecos {
 		if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
 			t.Fatal(err)
@@ -34,25 +41,24 @@ func repartoDePrueba(t *testing.T, trabajadores []*Trabajador, dia Dia, huecos .
 	return reparto
 }
 
-func mismosTrabajadores(obtenidos, esperados []*Trabajador) bool {
-	return len(obtenidos) == len(esperados) && !slices.ContainsFunc(esperados, func(esperado *Trabajador) bool {
-		return !slices.Contains(obtenidos, esperado)
-	})
-}
+const (
+	ana      = "600000001"
+	luis     = "600000002"
+	eva      = "600000003"
+	pablo    = "600000004"
+	otroLuis = "600000005"
+)
 
 func TestAsignar(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 	horario := tramoDePrueba(t, 10, 0, 12, 0)
 
-	ana := trabajadorDePrueba("Ana", horario, "caja", "palés")
-	luis := NewTrabajador("Luis", []TramoHorario{
-		tramoDePrueba(t, 10, 0, 11, 0),
-		tramoDePrueba(t, 11, 0, 12, 0),
-	}, "palés")
-	eva := trabajadorDePrueba("Eva", horario, "caja")
-	pablo := trabajadorDePrueba("Pablo", tramoDePrueba(t, 10, 0, 11, 0), "palés")
-	otroLuis := trabajadorDePrueba("Luis", horario, "palés")
-	trabajadores := []*Trabajador{ana, luis, eva, pablo}
+	trabajadores := []trabajadorDePrueba{
+		{ana, "Ana", []TramoHorario{horario}, []Tarea{"caja", "palés"}},
+		{luis, "Luis", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0), tramoDePrueba(t, 11, 0, 12, 0)}, []Tarea{"palés"}},
+		{eva, "Eva", []TramoHorario{horario}, []Tarea{"caja"}},
+		{pablo, "Pablo", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, []Tarea{"palés"}},
+	}
 
 	huecos := []Hueco{
 		{tarea: "caja", tramo: tramoDePrueba(t, 10, 0, 11, 0)},
@@ -60,23 +66,23 @@ func TestAsignar(t *testing.T) {
 		{tarea: "caja", tramo: tramoDePrueba(t, 11, 0, 12, 0)},
 	}
 
-	sinCambios := []*Trabajador{ana, nil, nil}
+	sinCambios := []string{ana, "", ""}
 
 	casos := []struct {
 		nombre     string
 		dia        Dia
 		indice     int
-		trabajador *Trabajador
+		trabajador string
 		esperado   error
-		cubiertos  []*Trabajador
+		cubiertos  []string
 	}{
-		{"disponible en dos tramos seguidos", dia, 1, luis, nil, []*Trabajador{ana, luis, nil}},
-		{"tarea justo después de otra", dia, 2, ana, nil, []*Trabajador{ana, nil, ana}},
-		{"trabajador ocupado", dia, 1, ana, TrabajadorOcupadoError{ana, "caja"}, sinCambios},
-		{"tarea no permitida", dia, 1, eva, TareaNoPermitidaError{eva, "palés"}, sinCambios},
-		{"no está disponible todo el hueco", dia, 1, pablo, SinDisponibilidadError{pablo, huecos[1].tramo}, sinCambios},
+		{"disponible en dos tramos seguidos", dia, 1, luis, nil, []string{ana, luis, ""}},
+		{"tarea justo después de otra", dia, 2, ana, nil, []string{ana, "", ana}},
+		{"trabajador ocupado", dia, 1, ana, TrabajadorOcupadoError{ana, "Ana", "caja"}, sinCambios},
+		{"tarea no permitida", dia, 1, eva, TareaNoPermitidaError{eva, "Eva", "palés"}, sinCambios},
+		{"no está disponible todo el hueco", dia, 1, pablo, SinDisponibilidadError{pablo, "Pablo", huecos[1].tramo}, sinCambios},
 		{"otro Luis que no es de la plantilla", dia, 1, otroLuis, TrabajadorAjenoError{otroLuis}, sinCambios},
-		{"hueco cubierto", dia, 0, eva, HuecoCubiertoError{ana}, sinCambios},
+		{"hueco cubierto", dia, 0, eva, HuecoCubiertoError{ana, "Ana"}, sinCambios},
 		{"hueco inexistente", dia, 3, luis, HuecoNoExisteError{dia, 3}, sinCambios},
 		{"índice negativo", dia, -1, luis, HuecoNoExisteError{dia, -1}, sinCambios},
 		{"día sin huecos", Dia{2026, time.November, 25}, 1, luis, HuecoNoExisteError{Dia{2026, time.November, 25}, 1}, sinCambios},
@@ -106,13 +112,13 @@ func TestCandidatos(t *testing.T) {
 	dia := Dia{2026, time.November, 24}
 	horario := tramoDePrueba(t, 10, 0, 12, 0)
 
-	ana := trabajadorDePrueba("Ana", horario, "palés", "caja")
-	luis := trabajadorDePrueba("Luis", horario, "palés")
-	otroLuis := trabajadorDePrueba("Luis", horario, "palés")
-	eva := trabajadorDePrueba("Eva", horario, "caja")
-	pablo := trabajadorDePrueba("Pablo", tramoDePrueba(t, 10, 0, 11, 0), "palés")
-
-	reparto := repartoDePrueba(t, []*Trabajador{ana, luis, luis, otroLuis, eva, pablo, nil}, dia,
+	reparto := repartoDePrueba(t, []trabajadorDePrueba{
+		{ana, "Ana", []TramoHorario{horario}, []Tarea{"palés", "caja"}},
+		{luis, "Luis", []TramoHorario{horario}, []Tarea{"palés"}},
+		{otroLuis, "Luis", []TramoHorario{horario}, []Tarea{"palés"}},
+		{eva, "Eva", []TramoHorario{horario}, []Tarea{"caja"}},
+		{pablo, "Pablo", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, []Tarea{"palés"}},
+	}, dia,
 		Hueco{tarea: "caja", tramo: horario},
 		Hueco{tarea: "palés", tramo: horario},
 	)
@@ -121,13 +127,44 @@ func TestCandidatos(t *testing.T) {
 	}
 
 	candidatos, err := reparto.Candidatos(dia, 1)
-	esperados := []*Trabajador{luis, otroLuis}
-	if err != nil || !mismosTrabajadores(candidatos, esperados) {
+	esperados := []string{luis, otroLuis}
+	if err != nil || !slices.Equal(candidatos, esperados) {
 		t.Errorf("candidatos esperados %v, obtenidos %v (error %v)", esperados, candidatos, err)
 	}
 
 	if _, err := reparto.Candidatos(dia, 2); !errors.Is(err, HuecoNoExisteError{dia, 2}) {
 		t.Errorf("hueco inexistente: error esperado %v, obtenido %v", HuecoNoExisteError{dia, 2}, err)
+	}
+}
+
+func TestAgregarTrabajador(t *testing.T) {
+	horario := tramoDePrueba(t, 10, 0, 12, 0)
+
+	casos := []struct {
+		nombre, telefono string
+		esperado         error
+	}{
+		{"teléfono repetido", ana, TrabajadorRepetidoError{ana}},
+		{"sin teléfono", "", TelefonoInvalidoError{""}},
+		{"con prefijo", "+34" + ana, TelefonoInvalidoError{"+34" + ana}},
+		{"con espacios", "600 00 00 01", TelefonoInvalidoError{"600 00 00 01"}},
+		{"con letras", "60000000A", TelefonoInvalidoError{"60000000A"}},
+	}
+
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			reparto := repartoDePrueba(t, []trabajadorDePrueba{
+				{ana, "Ana", []TramoHorario{horario}, []Tarea{"caja"}},
+			}, Dia{})
+
+			if err := reparto.AgregarTrabajador(caso.telefono, "Ana", []TramoHorario{horario}, "palés"); !errors.Is(err, caso.esperado) {
+				t.Errorf("error esperado %v, obtenido %v", caso.esperado, err)
+			}
+
+			if guardada := reparto.plantilla[ana]; len(reparto.plantilla) != 1 || !guardada.puedeRealizar("caja") || guardada.puedeRealizar("palés") {
+				t.Errorf("Ana tendría que seguir guardada una sola vez y con sus datos de antes: %v", reparto.plantilla)
+			}
+		})
 	}
 }
 

@@ -18,25 +18,30 @@ func TestHU001RepartoDePales(t *testing.T) {
 	dia := turnos.DiaDe(inicio)
 	disponibilidad := []turnos.TramoHorario{horario}
 
-	ana := turnos.NewTrabajador("Ana", disponibilidad, "palés", "caja")
-	luis := turnos.NewTrabajador("Luis", disponibilidad, "palés")
-	eva := turnos.NewTrabajador("Eva", disponibilidad, "caja")
+	const ana, luis, eva = "600000001", "600000002", "600000003"
+	tareas := map[string][]turnos.Tarea{ana: {"palés", "caja"}, luis: {"palés"}, eva: {"caja"}}
+	nombres := map[string]string{ana: "Ana", luis: "Luis", eva: "Eva"}
 
 	casos := []struct {
 		nombre         string
-		trabajadores   []*turnos.Trabajador
-		candidatosCaja []*turnos.Trabajador
-		trabajadorCaja *turnos.Trabajador
+		trabajadores   []string
+		candidatosCaja []string
+		trabajadorCaja string
 		errorCaja      error
 		pendientes     []int
 	}{
-		{"personal suficiente", []*turnos.Trabajador{ana, luis, eva}, []*turnos.Trabajador{eva}, eva, nil, nil},
-		{"falta personal", []*turnos.Trabajador{ana, luis}, nil, ana, turnos.TrabajadorOcupadoError{Trabajador: ana, Tarea: "palés"}, []int{2}},
+		{"personal suficiente", []string{ana, luis, eva}, []string{eva}, eva, nil, nil},
+		{"falta personal", []string{ana, luis}, nil, ana, turnos.TrabajadorOcupadoError{Telefono: ana, Nombre: "Ana", Tarea: "palés"}, []int{2}},
 	}
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			reparto := turnos.NewRepartosDeTareas(caso.trabajadores...)
+			reparto := &turnos.RepartosDeTareas{}
+			for _, telefono := range caso.trabajadores {
+				if err := reparto.AgregarTrabajador(telefono, nombres[telefono], disponibilidad, tareas[telefono]...); err != nil {
+					t.Fatal(err)
+				}
+			}
 			for _, tarea := range []turnos.Tarea{"palés", "palés", "caja"} {
 				if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
 					t.Fatal(err)
@@ -46,7 +51,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			for indice, trabajador := range []*turnos.Trabajador{ana, luis} {
+			for indice, trabajador := range []string{ana, luis} {
 				if err := reparto.Asignar(dia, indice, trabajador); err != nil {
 					t.Fatal(err)
 				}

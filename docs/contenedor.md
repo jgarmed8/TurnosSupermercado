@@ -87,11 +87,15 @@ De las cuatro imágenes medidas, elijo `golang:alpine`, que es la que menos ocup
 
 ## Contenedor de pruebas
 
-Ejecuto `make install` al construir la imagen para preparar las dependencias del proyecto, aunque actualmente no tiene dependencias externas.
+Copio `go.mod` y el `Makefile` para ejecutar `make install` durante la construcción de la imagen, aunque actualmente el proyecto no tiene dependencias externas. Después los borro porque los tests utilizan los archivos montados en `/app/test`.
 
 Los tests se ejecutan con el usuario sin privilegios `tester`. Los fuentes se montan en `/app/test` y utilizo `/tmp/go-cache` para `GOCACHE` y `/tmp/go-mod` para `GOMODCACHE`, evitando escribir en los fuentes.
 
 El contenedor ejecuta `make test` al arrancar.
+
+He comprobado el contenido de la imagen abriendo un shell en el contenedor.
+
+![Inspección del contenedor](../img/inspeccion-contenedor.png)
 
 ## Publicación
 

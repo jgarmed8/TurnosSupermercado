@@ -8,7 +8,8 @@ ENV GOCACHE=/tmp/go-cache \
 USER tester
 
 COPY --chown=tester go.mod Makefile /home/tester/
-RUN cd /home/tester && make install
+RUN make -C /home/tester install && \
+    rm /home/tester/go.mod /home/tester/Makefile
 
 WORKDIR /app/test
 

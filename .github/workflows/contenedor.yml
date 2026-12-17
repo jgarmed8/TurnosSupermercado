@@ -10,6 +10,7 @@ on:
       - go.mod
       - go.sum
       - Makefile
+      - README.md
       - .github/workflows/contenedor.yml
   schedule:
     - cron: '0 6 * * 1'
@@ -35,3 +36,11 @@ jobs:
           docker build --pull --no-cache \
             -t jgarmed8/turnossupermercado:latest .
           docker push jgarmed8/turnossupermercado:latest
+
+      - name: Actualizar descripción de Docker Hub
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: jgarmed8/turnossupermercado
+          enable-url-completion: true

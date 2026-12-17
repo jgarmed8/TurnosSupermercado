@@ -99,7 +99,9 @@ He comprobado el contenido de la imagen abriendo un shell en el contenedor.
 
 ## Publicación
 
-La imagen se publica en Docker Hub mediante `.github/workflows/contenedor.yml` cuando cambia el Dockerfile, el Makefile, `go.mod`, `go.sum` o el propio workflow en las ramas `Objetivo-5` y `main`.
+La imagen se publica en Docker Hub mediante `.github/workflows/contenedor.yml` cuando cambia el Dockerfile, el Makefile, `go.mod`, `go.sum`, el README o el propio workflow en las ramas `Objetivo-5` y `main`.
+
+El workflow también actualiza la descripción de Docker Hub con el contenido del README.
 
 Si solo cambia el código Go no hace falta reconstruir la imagen, ya que los fuentes se montan al ejecutar el contenedor.
 

@@ -120,3 +120,15 @@ make test
 ```
 
 La comparación de las herramientas de test está en [docs/tests.md](docs/tests.md).
+
+## Contenedor de pruebas
+
+Para pasar los tests sin instalar Go ni Make en el equipo, ejecuto desde la raíz del proyecto:
+
+```bash
+docker run --rm -t -v "$PWD":/app/test:ro jgarmed8/turnossupermercado
+```
+
+La imagen está publicada en [Docker Hub](https://hub.docker.com/r/jgarmed8/turnossupermercado).
+
+La elección de la imagen base está en [docs/contenedor.md](docs/contenedor.md).

@@ -1,0 +1,45 @@
+name: Publicar contenedor
+
+on:
+  push:
+    branches:
+      - Objetivo-5
+      - main
+    paths:
+      - Dockerfile
+      - go.mod
+      - Makefile
+      - README.md
+      - .github/workflows/contenedor.yml
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir y publicar
+        run: |
+          docker build --pull --no-cache \
+            -t jgarmed8/turnossupermercado:latest .
+          docker push jgarmed8/turnossupermercado:latest
+
+      - name: Actualizar descripción de Docker Hub
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: jgarmed8/turnossupermercado
+          enable-url-completion: true

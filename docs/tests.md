@@ -30,7 +30,7 @@ La captura original incluye también go-cmp. No lo considero una biblioteca de a
 
 ### Elección
 
-Al principio elegí Testify porque reducía la complejidad ciclomática de los tests. Tras el comentario de JJ dejé de utilizar ese criterio y volví a comparar las opciones con Hyperfine. Me quedo con las comprobaciones sin biblioteca de aserciones porque permiten comprobar los resultados que necesito y son las que menos tardan en las pruebas que he realizado.
+Me quedo con las comprobaciones sin biblioteca de aserciones porque permiten comprobar los resultados que necesito y son las que menos tardan en las pruebas que he realizado.
 
 ## Marco de tests
 

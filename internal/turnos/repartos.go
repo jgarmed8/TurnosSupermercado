@@ -120,7 +120,19 @@ func (r *RepartosDeTareas) Repartir(dia Dia) ([]string, error) {
 		return nil, SinSolucionError{Dia: dia}
 	}
 
+	r.cubrirAplazables(dia)
+
 	cubiertos := make([]string, len(huecos))
+
+	for indice, hueco := range huecos {
+		cubiertos[indice] = hueco.cubiertoPor
+	}
+
+	return cubiertos, nil
+}
+
+func (r *RepartosDeTareas) cubrirAplazables(dia Dia) {
+	huecos := r.huecosPorDia[dia]
 
 	for indice := range huecos {
 		if huecos[indice].cubiertoPor == "" {
@@ -128,11 +140,7 @@ func (r *RepartosDeTareas) Repartir(dia Dia) ([]string, error) {
 				huecos[indice].cubiertoPor = candidatos[0]
 			}
 		}
-
-		cubiertos[indice] = huecos[indice].cubiertoPor
 	}
-
-	return cubiertos, nil
 }
 
 func (r *RepartosDeTareas) cubrirObligatoriosDesde(dia Dia, indice int) bool {

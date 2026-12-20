@@ -99,7 +99,7 @@ Algunas imágenes presentan bastante variación entre ejecuciones, especialmente
 
 Elijo `golang:alpine` porque es la imagen final que menos ocupa. Incluye la última versión estable de Go y solo necesito instalar Make.
 
-Aunque `golang:latest` tarda 0,1 segundos menos de media, ocupa unos 230 MB más. No me compensa descargar una imagen mayor por esa diferencia de tiempo.
+Frente a `golang:latest`, `golang:alpine` ocupa 230,31 MB menos y tarda 0,1 segundos más de media en pasar los tests.
 
 ## Contenedor de pruebas
 

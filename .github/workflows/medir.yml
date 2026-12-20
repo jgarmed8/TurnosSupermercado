@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        imagen: [golang, golang-alpine, alpine, debian]
+        imagen: [golang, golang-alpine, alpine, debian, jitesoft, prometheus, ubuntu, fedora, photon]
 
     steps:
       - uses: actions/checkout@v4

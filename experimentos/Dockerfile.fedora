@@ -1,0 +1,26 @@
+FROM fedora:latest
+
+RUN dnf install -y --setopt=install_weak_deps=False make && \
+    dnf clean all && \
+    useradd -m tester && \
+    mkdir /opt/go && \
+    chown tester:tester /opt/go
+
+ENV PATH=/opt/go/bin:$PATH \
+    GOCACHE=/tmp/go-cache \
+    GOMODCACHE=/tmp/go-mod
+
+USER tester
+
+RUN version=$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -n 1) && \
+    curl -fsSL "https://go.dev/dl/${version}.linux-amd64.tar.gz" \
+    -o /tmp/go.tar.gz && \
+    tar -xzf /tmp/go.tar.gz --strip-components=1 -C /opt/go && \
+    rm /tmp/go.tar.gz
+
+COPY --chown=tester go.mod Makefile /home/tester/
+RUN cd /home/tester && make install
+
+WORKDIR /app/test
+
+ENTRYPOINT ["make", "test"]

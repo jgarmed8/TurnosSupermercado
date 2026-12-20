@@ -93,6 +93,12 @@ La planificación del objetivo 1 está en:
 - [Milestone 0: modelo](https://github.com/jgarmed8/TurnosSupermercado/milestone/1)
 - [Milestone 1: implementación verificable](https://github.com/jgarmed8/TurnosSupermercado/milestone/2)
 
+## Estado del proyecto
+
+El reparto diario asigna las tareas a los trabajadores según su disponibilidad y las tareas que pueden realizar. Si no se pueden cubrir todas las tareas obligatorias, devuelve un error.
+
+Queda pendiente la reorganización del reparto cuando falta un trabajador (HU002).
+
 ## Automatización de tareas
 
 Para descargar las dependencias ejecuto `make install` desde la raíz del proyecto. Esta tarea utiliza `go mod download`.

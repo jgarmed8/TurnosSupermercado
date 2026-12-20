@@ -16,22 +16,22 @@ func nuevoTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador 
 		permitidas[tarea] = struct{}{}
 	}
 
-	return Trabajador{
-		disponibilidad:   slices.Clone(disponibilidad),
-		tareasPermitidas: permitidas,
-	}
-}
-
-func (t Trabajador) disponibleDurante(hueco TramoHorario) bool {
-	tramos := slices.Clone(t.disponibilidad)
+	tramos := slices.Clone(disponibilidad)
 
 	sort.Slice(tramos, func(i, j int) bool {
 		return tramos[i].inicio.Before(tramos[j].inicio)
 	})
 
+	return Trabajador{
+		disponibilidad:   tramos,
+		tareasPermitidas: permitidas,
+	}
+}
+
+func (t Trabajador) disponibleDurante(hueco TramoHorario) bool {
 	cubiertoHasta := hueco.inicio
 
-	for _, tramo := range tramos {
+	for _, tramo := range t.disponibilidad {
 		if tramo.inicio.After(cubiertoHasta) {
 			break
 		}

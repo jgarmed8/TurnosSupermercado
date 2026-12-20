@@ -7,3 +7,8 @@ type Dia struct {
 	mes    time.Month
 	numero int
 }
+
+func DiaDe(fecha time.Time) Dia {
+	anio, mes, numero := fecha.Date()
+	return Dia{anio: anio, mes: mes, numero: numero}
+}

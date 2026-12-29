@@ -34,7 +34,7 @@ func TestAgregarTrabajador(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			reparto := &RepartosDeTareas{}
+			reparto := NewRepartosDeTareas()
 			if err := reparto.AgregarTrabajador(ana, horario, "caja"); err != nil {
 				t.Fatal(err)
 			}
@@ -51,7 +51,7 @@ func TestAgregarTrabajador(t *testing.T) {
 }
 
 func TestAgregarHuecoInvalido(t *testing.T) {
-	reparto := &RepartosDeTareas{}
+	reparto := NewRepartosDeTareas()
 	diezEnPunto := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
 	otroDia := Dia{2026, time.November, 25}
 	deDiezADoce := tramoDePrueba(t, 10, 0, 12, 0)
@@ -72,7 +72,7 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 
 func TestCajaHastaLasOnceYLuegoPales(t *testing.T) {
 	const ana = "600000001"
-	reparto := &RepartosDeTareas{}
+	reparto := NewRepartosDeTareas()
 	if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés"); err != nil {
 		t.Fatal(err)
 	}

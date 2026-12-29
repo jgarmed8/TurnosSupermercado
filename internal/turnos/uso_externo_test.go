@@ -45,7 +45,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			reparto := &turnos.RepartosDeTareas{}
+			reparto := turnos.NewRepartosDeTareas()
 			for telefono, tareas := range caso.trabajadores {
 				disponibilidad := horario
 				if telefono == caso.seVaALasOnce {
@@ -104,7 +104,7 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	}
 
 	const ana, luis = "600000001", "600000002"
-	reparto := &turnos.RepartosDeTareas{}
+	reparto := turnos.NewRepartosDeTareas()
 	for _, telefono := range []string{ana, luis} {
 		if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés"); err != nil {
 			t.Fatal(err)

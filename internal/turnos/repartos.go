@@ -45,6 +45,13 @@ type RepartosDeTareas struct {
 	huecosPorDia map[Dia][]Hueco
 }
 
+func NewRepartosDeTareas() *RepartosDeTareas {
+	return &RepartosDeTareas{
+		plantilla:    make(map[string]Trabajador),
+		huecosPorDia: make(map[Dia][]Hueco),
+	}
+}
+
 func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []TramoHorario, tareas ...Tarea) error {
 	if len(telefono) != 9 || strings.Trim(telefono, "0123456789") != "" {
 		return TelefonoInvalidoError{Telefono: telefono}
@@ -52,10 +59,6 @@ func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []T
 
 	if _, repetido := r.plantilla[telefono]; repetido {
 		return TrabajadorRepetidoError{Telefono: telefono}
-	}
-
-	if r.plantilla == nil {
-		r.plantilla = make(map[string]Trabajador)
 	}
 
 	r.plantilla[telefono] = nuevoTrabajador(disponibilidad, tareas...)
@@ -66,10 +69,6 @@ func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []T
 func (r *RepartosDeTareas) AgregarHueco(dia Dia, tarea Tarea, tramo TramoHorario, aplazable bool) error {
 	if !tramo.valido() || dia != DiaDe(tramo.inicio) {
 		return HorarioInvalidoError{Dia: dia, Tramo: tramo}
-	}
-
-	if r.huecosPorDia == nil {
-		r.huecosPorDia = make(map[Dia][]Hueco)
 	}
 
 	r.huecosPorDia[dia] = append(r.huecosPorDia[dia], Hueco{

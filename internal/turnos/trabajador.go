@@ -10,7 +10,7 @@ type Trabajador struct {
 	tareasPermitidas map[Tarea]struct{}
 }
 
-func nuevoTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
+func newTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
 	permitidas := make(map[Tarea]struct{}, len(tareas))
 	for _, tarea := range tareas {
 		permitidas[tarea] = struct{}{}

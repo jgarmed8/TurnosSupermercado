@@ -40,7 +40,7 @@ func TestDisponibilidadCompleta(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			trabajador := nuevoTrabajador(caso.disponibilidad)
+			trabajador := newTrabajador(caso.disponibilidad)
 			if obtenido := trabajador.disponibleDurante(hueco); obtenido != caso.esperado {
 				t.Errorf("esperado %v, obtenido %v", caso.esperado, obtenido)
 			}

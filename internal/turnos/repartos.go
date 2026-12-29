@@ -61,7 +61,7 @@ func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []T
 		return TrabajadorRepetidoError{Telefono: telefono}
 	}
 
-	r.plantilla[telefono] = nuevoTrabajador(disponibilidad, tareas...)
+	r.plantilla[telefono] = newTrabajador(disponibilidad, tareas...)
 
 	return nil
 }

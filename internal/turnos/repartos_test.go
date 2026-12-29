@@ -28,8 +28,6 @@ func TestAgregarTrabajador(t *testing.T) {
 		esperado         error
 	}{
 		{"teléfono repetido", ana, TrabajadorRepetidoError{ana}},
-		{"sin las 9 cifras", "", TelefonoInvalidoError{""}},
-		{"con letras", "60000000A", TelefonoInvalidoError{"60000000A"}},
 	}
 
 	for _, caso := range casos {

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 )
 
 type HorarioInvalidoError struct {
@@ -14,14 +13,6 @@ type HorarioInvalidoError struct {
 
 func (e HorarioInvalidoError) Error() string {
 	return fmt.Sprintf("el tramo de %s a %s no vale para el %d/%d/%d", e.Tramo.inicio.Format("15:04"), e.Tramo.fin.Format("15:04"), e.Dia.numero, e.Dia.mes, e.Dia.anio)
-}
-
-type TelefonoInvalidoError struct {
-	Telefono string
-}
-
-func (e TelefonoInvalidoError) Error() string {
-	return fmt.Sprintf("el teléfono %q no tiene 9 cifras", e.Telefono)
 }
 
 type TrabajadorRepetidoError struct {
@@ -53,10 +44,6 @@ func NewRepartosDeTareas() *RepartosDeTareas {
 }
 
 func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []TramoHorario, tareas ...Tarea) error {
-	if len(telefono) != 9 || strings.Trim(telefono, "0123456789") != "" {
-		return TelefonoInvalidoError{Telefono: telefono}
-	}
-
 	if _, repetido := r.plantilla[telefono]; repetido {
 		return TrabajadorRepetidoError{Telefono: telefono}
 	}

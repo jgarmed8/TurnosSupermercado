@@ -79,17 +79,15 @@ Hago tres ejecuciones de calentamiento y diez mediciones por imagen. No incluyo 
 
 Resultados del 20 de diciembre de 2026:
 
-| Imagen base | Commit | Tamaño comprimido | Tiempo medio ± desviación |
-|---|---|---:|---:|
-| `golang:alpine` | [d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560) | 72,06 MB | 4,732 ± 0,286 s |
-| `jitesoft/go:latest` | [630199f](https://github.com/jgarmed8/TurnosSupermercado/commit/630199f) | 86,17 MB | 5,183 ± 0,693 s |
-| `photon:latest` | [b14bb37](https://github.com/jgarmed8/TurnosSupermercado/commit/b14bb37) | 100,31 MB | 5,116 ± 0,132 s |
-| `debian:stable-slim` | [d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560) | 102,65 MB | 6,189 ± 2,060 s |
-| `ubuntu:latest` | [2d1e809](https://github.com/jgarmed8/TurnosSupermercado/commit/2d1e809) | 117,35 MB | 5,668 ± 1,179 s |
-| `alpine:latest` | [d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560) | 131,23 MB | 8,026 ± 1,641 s |
-| `fedora:latest` | [f7691d5](https://github.com/jgarmed8/TurnosSupermercado/commit/f7691d5) | 139,11 MB | 5,086 ± 0,177 s |
-| `golang:latest` | [d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560) | 302,37 MB | 4,632 ± 0,049 s |
-| `quay.io/prometheus/golang-builder:latest` | [d9e1f9e](https://github.com/jgarmed8/TurnosSupermercado/commit/d9e1f9e) | 1,72 GB | 8,217 ± 1,051 s |
+- `golang:alpine` ([d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560)): 72,06 MB y 4,732 ± 0,286 s.
+- `jitesoft/go:latest` ([630199f](https://github.com/jgarmed8/TurnosSupermercado/commit/630199f)): 86,17 MB y 5,183 ± 0,693 s.
+- `photon:latest` ([b14bb37](https://github.com/jgarmed8/TurnosSupermercado/commit/b14bb37)): 100,31 MB y 5,116 ± 0,132 s.
+- `debian:stable-slim` ([d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560)): 102,65 MB y 6,189 ± 2,060 s.
+- `ubuntu:latest` ([2d1e809](https://github.com/jgarmed8/TurnosSupermercado/commit/2d1e809)): 117,35 MB y 5,668 ± 1,179 s.
+- `alpine:latest` ([d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560)): 131,23 MB y 8,026 ± 1,641 s.
+- `fedora:latest` ([f7691d5](https://github.com/jgarmed8/TurnosSupermercado/commit/f7691d5)): 139,11 MB y 5,086 ± 0,177 s.
+- `golang:latest` ([d034560](https://github.com/jgarmed8/TurnosSupermercado/commit/d034560)): 302,37 MB y 4,632 ± 0,049 s.
+- `quay.io/prometheus/golang-builder:latest` ([d9e1f9e](https://github.com/jgarmed8/TurnosSupermercado/commit/d9e1f9e)): 1,72 GB y 8,217 ± 1,051 s.
 
 Algunas imágenes presentan bastante variación entre ejecuciones, especialmente Debian y Alpine.
 

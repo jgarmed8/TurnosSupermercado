@@ -56,8 +56,6 @@ En Alpine instalo Go mediante `apk`. En las demás distribuciones descargo Go de
 - [jitesoft/go:latest](https://hub.docker.com/r/jitesoft/go), cuya construcción se puede consultar en [GitLab](https://gitlab.com/jitesoft/dockerfiles/go).
 - [quay.io/prometheus/golang-builder:latest](https://quay.io/repository/prometheus/golang-builder), cuyo repositorio está en [GitHub](https://github.com/prometheus/golang-builder).
 
-No he construido el entorno de pruebas sobre [alpinelinux/golang:latest](https://hub.docker.com/r/alpinelinux/golang/tags) ni [openeuler/go:latest](https://hub.docker.com/r/openeuler/go/tags) porque sus imágenes base ocupan 152,87 MB y 269,48 MB respectivamente, más que la imagen final obtenida con `golang:alpine`.
-
 ## Pruebas y mediciones
 
 He construido y probado las nueve imágenes mediante el [workflow de medición](https://github.com/jgarmed8/TurnosSupermercado/blob/6fe3963/.github/workflows/medir.yml) de la rama `medir-imagenes`.

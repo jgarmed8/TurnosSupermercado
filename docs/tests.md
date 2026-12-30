@@ -82,3 +82,21 @@ Testing tarda 252,2 ± 4,0 ms y Goblin 253,1 ± 3,9 ms. Los dos permiten reutili
 Si modifico cómo se tiene en cuenta la disponibilidad de un trabajador, me interesa poder ejecutar por separado el caso en el que Luis se va antes. Descarto las órdenes que me obliguen a ejecutar todos los casos de la HU001 o a modificar el test para seleccionar ese caso.
 
 Compararé cuánto tarda cada orden en ejecutar todos los tests del proyecto sin reutilizar sus resultados.
+
+### Pruebas
+
+Con [`go test`](https://pkg.go.dev/cmd/go#hdr-Test_packages) y [gotestsum](https://github.com/gotestyourself/gotestsum) puedo seleccionar el caso de Luis con `-run`. Al probar el filtro de la [CLI de Ginkgo](https://onsi.github.io/ginkgo/) sobre mis tests, se ejecutaron todos los casos. Con los tests adaptados a Ginkgo sí pude seleccionar el de Luis.
+
+![Ejecución del caso en el que Luis se marcha antes](capturas/cli-caso-luis.png)
+
+GoConvey permite configurar el filtro, pero mantiene un servidor abierto. No he medido su tiempo. [tparse](https://github.com/mfridman/tparse) procesa la salida de `go test`, no ejecuta los tests por sí mismo.
+
+Con los tests adaptados a Ginkgo, `go test` tarda 373,3 ± 7,9 ms y la CLI de Ginkgo 399,0 ± 6,9 ms. Con los tests del proyecto y go-testpredicate tardan 150,4 ± 3,9 ms y 165,9 ± 3,8 ms, respectivamente.
+
+![Mediciones de las herramientas CLI](capturas/cli-tiempos.png)
+
+### Elección
+
+Descarto la CLI de Ginkgo para mis tests porque con el filtro que he probado no puedo ejecutar solo el caso de Luis sin adaptarlos. Tanto `go test` como gotestsum permiten hacerlo. En la primera comparación tardan 144,7 ms y 148,5 ms, respectivamente. La diferencia es pequeña y gotestsum utiliza `go test` para ejecutar los tests, así que mantengo `go test`.
+
+Mantengo `make test` para ejecutar todos los tests.

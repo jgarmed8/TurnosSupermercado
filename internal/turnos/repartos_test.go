@@ -82,3 +82,45 @@ func TestCajaHastaLasOnceYLuegoPales(t *testing.T) {
 		t.Errorf("Ana puede hacer la caja hasta las 11 y luego los palés: %v, %v", cubiertos, err)
 	}
 }
+
+func TestHuecoCubiertoConVariosTramos(t *testing.T) {
+	const ana = "600000001"
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	elDiaSiguiente, err := NewTramoHorario(
+		time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC),
+		time.Date(2026, 11, 25, 11, 0, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	casos := []struct {
+		nombre         string
+		disponibilidad []TramoHorario
+		cubiertos      []string
+		esperado       error
+	}{
+		{"de 10:00 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, []string{ana}, nil},
+		{"de 10:30 a 11:00 y de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 30, 11, 0), tramoDePrueba(t, 10, 0, 10, 30)}, []string{ana}, nil},
+		{"de 10:40 a 11:00, de 10:00 a 10:45 y de 10:10 a 10:20", []TramoHorario{tramoDePrueba(t, 10, 40, 11, 0), tramoDePrueba(t, 10, 0, 10, 45), tramoDePrueba(t, 10, 10, 10, 20)}, []string{ana}, nil},
+		{"de 10:00 a 10:30 y de 10:45 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30), tramoDePrueba(t, 10, 45, 11, 0)}, nil, SinSolucionError{dia}},
+		{"solo de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30)}, nil, SinSolucionError{dia}},
+		{"de 10:00 a 11:00 pero al día siguiente", []TramoHorario{elDiaSiguiente}, nil, SinSolucionError{dia}},
+	}
+
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			reparto := NewRepartosDeTareas()
+			if err := reparto.AgregarTrabajador(ana, caso.disponibilidad, "caja"); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
+				t.Fatal(err)
+			}
+			cubiertos, err := reparto.Repartir(dia)
+			if !errors.Is(err, caso.esperado) || !slices.Equal(cubiertos, caso.cubiertos) {
+				t.Errorf("caja de 10:00 a 11:00: esperaba %v, %v y he obtenido %v, %v", caso.cubiertos, caso.esperado, cubiertos, err)
+			}
+		})
+	}
+}

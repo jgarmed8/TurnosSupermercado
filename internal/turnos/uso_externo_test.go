@@ -10,82 +10,91 @@ import (
 )
 
 func TestHU001RepartoDePales(t *testing.T) {
-	diez := time.Date(2026, time.November, 24, 10, 0, 0, 0, time.UTC)
-	horario, err := turnos.NewTramoHorario(diez, diez.Add(2*time.Hour))
-	if err != nil {
-		t.Fatal(err)
+	martes := time.Date(2026, time.November, 24, 0, 0, 0, 0, time.UTC)
+	dia := turnos.DiaDe(martes)
+	tramo := func(hi, mi, hf, mf int) turnos.TramoHorario {
+		t.Helper()
+		tramo, err := turnos.NewTramoHorario(
+			time.Date(2026, time.November, 24, hi, mi, 0, 0, time.UTC),
+			time.Date(2026, time.November, 24, hf, mf, 0, 0, time.UTC),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tramo
 	}
-	hastaLasOnce, err := turnos.NewTramoHorario(diez, diez.Add(time.Hour))
-	if err != nil {
-		t.Fatal(err)
-	}
-	dia := turnos.DiaDe(diez)
 
-	const ana, luis, eva, marta = "600000001", "600000002", "600000003", "600000004"
+	const ana, luis, eva, marta, diego = "600000001", "600000002", "600000003", "600000004", "600000005"
+	tareas := map[string][]turnos.Tarea{
+		ana:   {"caja", "reposición"},
+		luis:  {"palés", "caja"},
+		eva:   {"palés", "reposición"},
+		marta: {"caja", "reposición"},
+		diego: {"caja", "reposición"},
+	}
 
 	casos := []struct {
 		nombre       string
-		trabajadores map[string][]turnos.Tarea
-		seVaALasOnce string
+		faltan       []string
+		seVaALasDiez string
 		pales        []string
-		caja         string
-		reposicion   []string
+		resto        []string
 		esperado     error
 	}{
-		{"Ana se queda en caja", map[string][]turnos.Tarea{
-			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"},
-		}, "", []string{luis, eva}, ana, []string{"", ""}, nil},
-		{"Marta repone, pero no dos cosas a la vez", map[string][]turnos.Tarea{
-			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"}, marta: {"reposición"},
-		}, "", []string{luis, eva}, ana, []string{marta, ""}, nil},
-		{"Eva se va a las 11", map[string][]turnos.Tarea{
-			ana: {"palés", "caja"}, luis: {"palés"}, eva: {"palés"},
-		}, eva, nil, "", nil, turnos.SinSolucionError{Dia: dia}},
+		{"con los cinco que vinieron", nil, "", []string{luis, eva}, []string{ana, marta, diego}, nil},
+		{"si Luis se tuviera que ir a las 10", nil, luis, nil, nil, turnos.SinSolucionError{Dia: dia}},
+		{"si en la tienda solo hubiera dos", []string{diego}, "", []string{luis, eva}, []string{ana, marta, ""}, nil},
 	}
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			reparto := turnos.NewRepartosDeTareas()
-			for telefono, tareas := range caso.trabajadores {
-				disponibilidad := horario
-				if telefono == caso.seVaALasOnce {
-					disponibilidad = hastaLasOnce
+			for telefono, suyas := range tareas {
+				if slices.Contains(caso.faltan, telefono) {
+					continue
 				}
-				if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, tareas...); err != nil {
+				disponibilidad := tramo(8, 0, 11, 30)
+				if telefono == caso.seVaALasDiez {
+					disponibilidad = tramo(8, 0, 10, 0)
+				}
+				if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, suyas...); err != nil {
 					t.Fatal(err)
 				}
 			}
-			for _, tarea := range []turnos.Tarea{"palés", "palés"} {
-				if err := reparto.AgregarHueco(dia, tarea, horario, false); err != nil {
-					t.Fatal(err)
-				}
+			huecos := []struct {
+				tarea     turnos.Tarea
+				tramo     turnos.TramoHorario
+				aplazable bool
+			}{
+				{"caja", tramo(8, 0, 11, 30), false},
+				{"caja", tramo(8, 0, 11, 30), false},
+				{"palés", tramo(8, 0, 10, 30), false},
+				{"palés", tramo(8, 0, 10, 30), false},
+				{"reposición", tramo(9, 30, 11, 30), true},
 			}
-			if _, err := reparto.Repartir(dia); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "caja", horario, false); err != nil {
-				t.Fatal(err)
-			}
-			for range 2 {
-				if err := reparto.AgregarHueco(dia, "reposición", horario, true); err != nil {
+			for _, hueco := range huecos {
+				if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
 					t.Fatal(err)
 				}
 			}
 
 			cubiertos, err := reparto.Repartir(dia)
 			if !errors.Is(err, caso.esperado) {
-				t.Fatalf("error esperado %v, obtenido %v", caso.esperado, err)
+				t.Fatalf("esperaba el error %v y ha salido %v", caso.esperado, err)
 			}
 			if err != nil {
 				return
 			}
-
-			if len(cubiertos) != 5 {
-				t.Fatalf("esperado quién cubre cada uno de los 5 huecos, obtenido %v", cubiertos)
+			if len(cubiertos) != len(huecos) {
+				t.Fatalf("ha salido %q", cubiertos)
 			}
-			pales := slices.Sorted(slices.Values(cubiertos[:2]))
-			if !slices.Equal(pales, caso.pales) || cubiertos[2] != caso.caja || !slices.Equal(cubiertos[3:], caso.reposicion) {
-				t.Errorf("esperado palés %v, caja %q y reposición %q; obtenido %q", caso.pales, caso.caja, caso.reposicion, cubiertos)
+			if slices.Contains(cubiertos[:2], "") {
+				t.Errorf("las dos cajas tienen que estar atendidas: %q", cubiertos)
+			}
+			tienda := []string{cubiertos[0], cubiertos[1], cubiertos[4]}
+			if !slices.Equal(slices.Sorted(slices.Values(cubiertos[2:4])), slices.Sorted(slices.Values(caso.pales))) ||
+				!slices.Equal(slices.Sorted(slices.Values(tienda)), slices.Sorted(slices.Values(caso.resto))) {
+				t.Errorf("a Granada %v y en la tienda %v; ha salido %q", caso.pales, caso.resto, cubiertos)
 			}
 		})
 	}

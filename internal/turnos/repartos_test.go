@@ -20,31 +20,26 @@ func tramoDePrueba(t *testing.T, hi, mi, hf, mf int) TramoHorario {
 }
 
 func TestAgregarTrabajador(t *testing.T) {
-	const ana = "600000001"
+	const ana = "+34 600 000 001"
 	horario := []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}
-
-	casos := []struct {
-		nombre, telefono string
-		esperado         error
-	}{
-		{"teléfono repetido", ana, TrabajadorRepetidoError{ana}},
+	reparto := NewRepartosDeTareas()
+	if err := reparto.AgregarTrabajador(ana, horario, "caja"); err != nil {
+		t.Fatal(err)
 	}
 
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			reparto := NewRepartosDeTareas()
-			if err := reparto.AgregarTrabajador(ana, horario, "caja"); err != nil {
-				t.Fatal(err)
-			}
+	if err := reparto.AgregarTrabajador(ana, horario, "reposición"); !errors.Is(err, TrabajadorRepetidoError{ana}) {
+		t.Errorf("teléfono repetido: error obtenido %v", err)
+	}
 
-			if err := reparto.AgregarTrabajador(caso.telefono, horario, "palés"); !errors.Is(err, caso.esperado) {
-				t.Errorf("error esperado %v, obtenido %v", caso.esperado, err)
-			}
-
-			if guardada := reparto.plantilla[ana]; len(reparto.plantilla) != 1 || !guardada.puedeRealizar("caja") || guardada.puedeRealizar("palés") {
-				t.Errorf("Ana tendría que seguir guardada una sola vez y con sus datos de antes: %v", reparto.plantilla)
-			}
-		})
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := reparto.AgregarHueco(dia, "reposición", tramoDePrueba(t, 11, 0, 12, 0), true); err != nil {
+		t.Fatal(err)
+	}
+	if cubiertos, err := reparto.Repartir(dia); err != nil || !slices.Equal(cubiertos, []string{ana, ""}) {
+		t.Errorf("Ana tendría que seguir en caja y sin poder reponer: %v, %v", cubiertos, err)
 	}
 }
 

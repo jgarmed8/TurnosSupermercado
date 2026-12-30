@@ -58,8 +58,10 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 	if err := reparto.AgregarHueco(otroDia, "caja", deDiezADoce, false); !errors.Is(err, HorarioInvalidoError{otroDia, deDiezADoce}) {
 		t.Errorf("tramo de otro día: error obtenido %v", err)
 	}
-	if len(reparto.huecosPorDia) != 0 {
-		t.Errorf("se ha guardado un hueco inválido: %v", reparto.huecosPorDia)
+	for _, dia := range []Dia{DiaDe(time.Time{}), otroDia} {
+		if cubiertos, err := reparto.Repartir(dia); err != nil || len(cubiertos) != 0 {
+			t.Errorf("no tendría que haber huecos guardados el %v: %v, %v", dia, cubiertos, err)
+		}
 	}
 }
 

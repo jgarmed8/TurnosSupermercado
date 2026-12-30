@@ -32,13 +32,13 @@ func (e SinSolucionError) Error() string {
 }
 
 type RepartosDeTareas struct {
-	plantilla    map[string]Trabajador
+	plantilla    map[string]datosTrabajador
 	huecosPorDia map[Dia][]Hueco
 }
 
 func NewRepartosDeTareas() *RepartosDeTareas {
 	return &RepartosDeTareas{
-		plantilla:    make(map[string]Trabajador),
+		plantilla:    make(map[string]datosTrabajador),
 		huecosPorDia: make(map[Dia][]Hueco),
 	}
 }
@@ -48,7 +48,7 @@ func (r *RepartosDeTareas) AgregarTrabajador(telefono string, disponibilidad []T
 		return TrabajadorRepetidoError{Telefono: telefono}
 	}
 
-	r.plantilla[telefono] = newTrabajador(disponibilidad, tareas...)
+	r.plantilla[telefono] = newDatosTrabajador(disponibilidad, tareas...)
 
 	return nil
 }

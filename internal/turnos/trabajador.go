@@ -5,12 +5,12 @@ import (
 	"sort"
 )
 
-type Trabajador struct {
+type datosTrabajador struct {
 	disponibilidad   []TramoHorario
 	tareasPermitidas map[Tarea]struct{}
 }
 
-func newTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
+func newDatosTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) datosTrabajador {
 	permitidas := make(map[Tarea]struct{}, len(tareas))
 	for _, tarea := range tareas {
 		permitidas[tarea] = struct{}{}
@@ -22,13 +22,13 @@ func newTrabajador(disponibilidad []TramoHorario, tareas ...Tarea) Trabajador {
 		return tramos[i].inicio.Before(tramos[j].inicio)
 	})
 
-	return Trabajador{
+	return datosTrabajador{
 		disponibilidad:   tramos,
 		tareasPermitidas: permitidas,
 	}
 }
 
-func (t Trabajador) disponibleDurante(hueco TramoHorario) bool {
+func (t datosTrabajador) disponibleDurante(hueco TramoHorario) bool {
 	cubiertoHasta := hueco.inicio
 
 	for _, tramo := range t.disponibilidad {
@@ -44,7 +44,7 @@ func (t Trabajador) disponibleDurante(hueco TramoHorario) bool {
 	return !cubiertoHasta.Before(hueco.fin)
 }
 
-func (t Trabajador) puedeRealizar(tarea Tarea) bool {
+func (t datosTrabajador) puedeRealizar(tarea Tarea) bool {
 	_, permitida := t.tareasPermitidas[tarea]
 	return permitida
 }

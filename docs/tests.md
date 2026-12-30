@@ -59,6 +59,22 @@ Los casos de la HU001 parten de la misma mañana. En el caso en que solo quedan 
 
 Compararé cuánto tarda cada marco en ejecutar los mismos casos de la HU001.
 
+### Pruebas
+
+He probado [testing](https://pkg.go.dev/testing), [Goblin](https://github.com/franela/goblin), [GoConvey](https://github.com/smartystreets/goconvey), [GoCheck](https://github.com/go-check/check), [Testify Suite](https://github.com/stretchr/testify), [Ginkgo](https://github.com/onsi/ginkgo) y [Testcase](https://github.com/adamluzsi/testcase).
+
+Con todos he podido reutilizar la preparación y cambiar los datos del caso en el que falta Diego. En la primera comparación testing y Goblin son los más rápidos, pero también cambian las aserciones. He repetido la prueba con las mismas aserciones de Testify para los resultados del reparto.
+
+![Mediciones de los marcos de tests](capturas/marcos-tiempos.png)
+
+Al permitir que cualquier trabajador haga cualquier tarea, testing muestra los fallos de los dos grupos y Goblin solo el de la tienda.
+
+![Comparación de varios fallos en un mismo caso](capturas/marcos-varias-aserciones.png)
+
+### Elección
+
+Testing tarda 252,2 ± 4,0 ms y Goblin 253,1 ± 3,9 ms. Los dos permiten reutilizar la preparación y no hay una diferencia clara de tiempo. Mantengo testing porque en esta prueba veo también qué trabajadores faltan o sobran en Granada, que es lo que buscaba con las aserciones.
+
 ## Herramienta CLI para ejecutar los tests
 
 ### Criterios

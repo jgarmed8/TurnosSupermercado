@@ -124,3 +124,34 @@ func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 		})
 	}
 }
+
+func TestCajaYPalesALaVez(t *testing.T) {
+	const ana = "600000001"
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+
+	casos := []struct {
+		nombre string
+		pales  TramoHorario
+	}{
+		{"palés de 10:30 a 12:00", tramoDePrueba(t, 10, 30, 12, 0)},
+		{"palés de 10:15 a 10:45", tramoDePrueba(t, 10, 15, 10, 45)},
+	}
+
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			reparto := NewRepartosDeTareas()
+			if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés"); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarHueco(dia, "palés", caso.pales, false); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := reparto.Repartir(dia); !errors.Is(err, SinSolucionError{dia}) {
+				t.Errorf("Ana no puede estar en caja de 10:00 a 11:00 y a la vez en palés: error obtenido %v", err)
+			}
+		})
+	}
+}

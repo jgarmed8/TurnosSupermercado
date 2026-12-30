@@ -1,10 +1,12 @@
 # Herramientas para los tests
 
-Necesito comprobar que Juan puede obtener un reparto que cubra las tareas obligatorias del día, respetando la disponibilidad y las tareas permitidas de cada trabajador, o saber que no existe una solución.
+Necesito comprobar que Juan puede cubrir las tareas obligatorias del día respetando la disponibilidad y las tareas permitidas de cada trabajador, o saber que no hay solución.
 
 ## Búsqueda de opciones
 
-He buscado las herramientas en el apartado de testing de [Awesome Go](https://github.com/avelino/awesome-go#testing). Distingo las bibliotecas de aserciones, los marcos que permiten organizar los tests y las órdenes que los ejecutan.
+He buscado en el apartado de testing de [Awesome Go](https://github.com/avelino/awesome-go#testing) bibliotecas para comparar los resultados del reparto, marcos para organizar los casos y órdenes para ejecutarlos.
+
+Las pruebas parten del commit `2ba337e`, en copias fuera del repositorio. Mido con [Hyperfine](https://github.com/sharkdp/hyperfine), con tres calentamientos y treinta ejecuciones. No reutilizo los resultados de los tests, pero mantengo la caché de compilación. Los tiempos se dan como media y desviación estándar.
 
 ## Biblioteca de aserciones
 
@@ -15,6 +17,39 @@ Para comprobar el reparto de los palés me interesa saber quiénes van a Granada
 Si faltan o sobran trabajadores en el reparto, quiero que la comprobación indique cuáles son, sin tener que comparar las dos listas completas.
 
 Compararé cuánto tarda cada opción en ejecutar los casos de la HU001, ya que vuelvo a pasarlos cuando modifico el reparto.
+
+### Pruebas
+
+Además de las comprobaciones sin biblioteca, he probado:
+
+- [Testify](https://github.com/stretchr/testify), con `ElementsMatch`.
+- [Gomega](https://github.com/onsi/gomega), con `ConsistOf`.
+- [go-testdeep](https://github.com/maxatome/go-testdeep), con `Bag`.
+- [Testza](https://github.com/MarvinJWendt/testza), con `AssertSameElements`.
+- [go-testpredicate](https://github.com/maargenton/go-testpredicate), con `IsEqualSet`.
+- [Gocrest](https://github.com/corbym/gocrest), con `ArrayContaining`.
+- [shoenig/test](https://github.com/shoenig/test), con `SliceContainsAll` en la última variante.
+- [gotest.tools](https://github.com/gotestyourself/gotest.tools), con go-cmp.
+
+Primero he comparado las listas de trabajadores. Después he adaptado también las comprobaciones del error, la longitud del reparto y las cajas, excepto con gotest.tools.
+
+En copias del código he introducido tres errores por separado: ignorar el final de la disponibilidad, dejar la reposición pendiente y permitir que cualquier trabajador haga cualquier tarea.
+
+Al dejar la reposición pendiente, Gocrest muestra las listas esperada y obtenida. Con `SliceContainsAll` veo que falta Diego, mientras que go-testpredicate indica también que aparece un hueco sin cubrir.
+
+![Comparación de las aserciones cuando queda la reposición sin cubrir](capturas/aserciones-reposicion.png)
+
+Con Testza, `AssertErrorIs` termina con un panic cuando espera un error y recibe `nil`.
+
+![Mediciones de las bibliotecas de aserciones](capturas/aserciones-tiempos.png)
+
+### Elección
+
+Descarto las comprobaciones sin biblioteca y la variante de gotest.tools porque tengo que ordenar las listas o indicar cómo ordenarlas. Gocrest y la variante de shoenig/test no me dicen a la vez qué valores faltan y cuáles sobran.
+
+Go-testpredicate tarda 152,6 ms, frente a los 198,3 ms de go-testdeep, 204,9 ms de Testza, 252,2 ms de Testify y 270,9 ms de Gomega. Elijo go-testpredicate.
+
+`IsEqualSet` compara conjuntos. Como compruebo la longitud del reparto y los valores esperados dentro de cada grupo son distintos, si se repite uno dentro del grupo faltará otro.
 
 ## Marco de tests
 

@@ -2,6 +2,8 @@ package turnos_test
 
 import (
 	"errors"
+	"github.com/maargenton/go-testpredicate/pkg/require"
+	"github.com/maargenton/go-testpredicate/pkg/verify"
 	"slices"
 	"testing"
 	"time"
@@ -79,23 +81,15 @@ func TestHU001RepartoDePales(t *testing.T) {
 			}
 
 			cubiertos, err := reparto.Repartir(dia)
-			if !errors.Is(err, caso.esperado) {
-				t.Fatalf("esperaba el error %v y ha salido %v", caso.esperado, err)
-			}
+			require.That(t, err).IsError(caso.esperado)
 			if err != nil {
 				return
 			}
-			if len(cubiertos) != len(huecos) {
-				t.Fatalf("ha salido %q", cubiertos)
-			}
-			if slices.Contains(cubiertos[:2], "") {
-				t.Errorf("las dos cajas tienen que estar atendidas: %q", cubiertos)
-			}
+			require.That(t, cubiertos).Length().Eq(len(huecos))
+			verify.That(t, cubiertos[:2]).IsDisjointSetFrom([]string{""})
 			tienda := []string{cubiertos[0], cubiertos[1], cubiertos[4]}
-			if !slices.Equal(slices.Sorted(slices.Values(cubiertos[2:4])), slices.Sorted(slices.Values(caso.pales))) ||
-				!slices.Equal(slices.Sorted(slices.Values(tienda)), slices.Sorted(slices.Values(caso.resto))) {
-				t.Errorf("a Granada %v y en la tienda %v; ha salido %q", caso.pales, caso.resto, cubiertos)
-			}
+			verify.That(t, cubiertos[2:4], verify.Context{Name: "grupo", Value: "a Granada"}).IsEqualSet(caso.pales)
+			verify.That(t, tienda, verify.Context{Name: "grupo", Value: "en la tienda"}).IsEqualSet(caso.resto)
 		})
 	}
 }

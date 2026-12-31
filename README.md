@@ -93,6 +93,12 @@ La planificación del objetivo 1 está en:
 - [Milestone 0: modelo](https://github.com/jgarmed8/TurnosSupermercado/milestone/1)
 - [Milestone 1: implementación verificable](https://github.com/jgarmed8/TurnosSupermercado/milestone/2)
 
+## Estado del proyecto
+
+El reparto diario asigna las tareas a los trabajadores según su disponibilidad y las tareas que pueden realizar. Si no se pueden cubrir todas las tareas obligatorias, devuelve un error.
+
+Queda pendiente la reorganización del reparto cuando falta un trabajador (HU002).
+
 ## Automatización de tareas
 
 Para descargar las dependencias ejecuto `make install` desde la raíz del proyecto. Esta tarea utiliza `go mod download`.
@@ -120,3 +126,15 @@ make test
 ```
 
 La comparación de las herramientas de test está en [docs/tests.md](docs/tests.md).
+
+## Contenedor de pruebas
+
+Para pasar los tests sin instalar Go ni Make en el equipo, ejecuto desde la raíz del proyecto:
+
+```bash
+docker run --rm -t -v "$PWD":/app/test:ro jgarmed8/turnossupermercado
+```
+
+La imagen está publicada en [Docker Hub](https://hub.docker.com/r/jgarmed8/turnossupermercado).
+
+La elección de la imagen base está en [docs/contenedor.md](docs/contenedor.md).

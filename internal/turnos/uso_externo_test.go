@@ -2,19 +2,19 @@ package turnos_test
 
 import (
 	"errors"
-	"github.com/maargenton/go-testpredicate/pkg/require"
-	"github.com/maargenton/go-testpredicate/pkg/verify"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/jgarmed8/TurnosSupermercado/internal/turnos"
+	"github.com/maargenton/go-testpredicate/pkg/require"
+	"github.com/maargenton/go-testpredicate/pkg/verify"
 )
 
 func TestHU001RepartoDePales(t *testing.T) {
 	martes := time.Date(2026, time.November, 24, 0, 0, 0, 0, time.UTC)
 	dia := turnos.DiaDe(martes)
-	tramo := func(hi, mi, hf, mf int) turnos.TramoHorario {
+	tramo := func(t *testing.T, hi, mi, hf, mf int) turnos.TramoHorario {
 		t.Helper()
 		tramo, err := turnos.NewTramoHorario(
 			time.Date(2026, time.November, 24, hi, mi, 0, 0, time.UTC),
@@ -55,9 +55,9 @@ func TestHU001RepartoDePales(t *testing.T) {
 				if slices.Contains(caso.faltan, telefono) {
 					continue
 				}
-				disponibilidad := tramo(8, 0, 11, 30)
+				disponibilidad := tramo(t, 8, 0, 11, 30)
 				if telefono == caso.seVaALasDiez {
-					disponibilidad = tramo(8, 0, 10, 0)
+					disponibilidad = tramo(t, 8, 0, 10, 0)
 				}
 				if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, suyas...); err != nil {
 					t.Fatal(err)
@@ -68,11 +68,11 @@ func TestHU001RepartoDePales(t *testing.T) {
 				tramo     turnos.TramoHorario
 				aplazable bool
 			}{
-				{"caja", tramo(8, 0, 11, 30), false},
-				{"caja", tramo(8, 0, 11, 30), false},
-				{"palés", tramo(8, 0, 10, 30), false},
-				{"palés", tramo(8, 0, 10, 30), false},
-				{"reposición", tramo(9, 30, 11, 30), true},
+				{"caja", tramo(t, 8, 0, 11, 30), false},
+				{"caja", tramo(t, 8, 0, 11, 30), false},
+				{"palés", tramo(t, 8, 0, 10, 30), false},
+				{"palés", tramo(t, 8, 0, 10, 30), false},
+				{"reposición", tramo(t, 9, 30, 11, 30), true},
 			}
 			for _, hueco := range huecos {
 				if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {

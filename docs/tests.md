@@ -100,3 +100,9 @@ Con los tests adaptados a Ginkgo, `go test` tarda 373,3 ± 7,9 ms y la CLI de Gi
 Descarto la CLI de Ginkgo para mis tests porque con el filtro que he probado no puedo ejecutar solo el caso de Luis sin adaptarlos. Tanto `go test` como gotestsum permiten hacerlo. En la primera comparación tardan 144,7 ms y 148,5 ms, respectivamente. La diferencia es pequeña y gotestsum utiliza `go test` para ejecutar los tests, así que mantengo `go test`.
 
 Mantengo `make test` para ejecutar todos los tests.
+
+## Comprobaciones de los tests
+
+Cada caso crea su propio reparto, utiliza fechas fijas y no necesita servicios externos. He repetido los tests treinta veces con `-shuffle=on`. Go indica unos pocos milisegundos para la ejecución de los tests. Compruebo los resultados esperados sin calcular de nuevo el reparto ni revisar la salida a mano.
+
+Los tests detectan los errores introducidos en la lógica del reparto. También he comprobado que se pueden ejecutar con los fuentes sin permisos de escritura.

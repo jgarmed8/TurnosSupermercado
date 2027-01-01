@@ -1,8 +1,6 @@
 package turnos_test
 
 import (
-	"errors"
-	"slices"
 	"testing"
 	"time"
 
@@ -148,16 +146,15 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 		{Tarea: "palés", Tramo: tramo(23*time.Hour, 25*time.Hour), Telefono: ana},
 	}
 
-	if asignaciones, err := reparto.Repartir(turnos.DiaDe(lunes)); err != nil || !slices.Equal(asignaciones, palesDelLunes) {
-		t.Fatalf("el lunes los palés tendrían que ser para Ana: %v, %v", asignaciones, err)
-	}
+	asignaciones, err := reparto.Repartir(turnos.DiaDe(lunes))
+	require.That(t, err).IsNil()
+	require.That(t, asignaciones).Eq(palesDelLunes)
 
 	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reparto.Repartir(turnos.DiaDe(lunes)); !errors.Is(err, turnos.SinSolucionError{Dia: turnos.DiaDe(lunes)}) {
-		t.Fatalf("nadie puede hacer la caja, error obtenido: %v", err)
-	}
+	_, err = reparto.Repartir(turnos.DiaDe(lunes))
+	require.That(t, err).IsError(turnos.SinSolucionError{Dia: turnos.DiaDe(lunes)})
 
 	if err := reparto.AgregarHueco(turnos.DiaDe(martes), "palés", tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), false); err != nil {
 		t.Fatal(err)
@@ -167,7 +164,7 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 		{Tarea: "palés", Tramo: tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), Telefono: luis},
 	}
 
-	if asignaciones, err := reparto.Repartir(turnos.DiaDe(martes)); err != nil || !slices.Equal(asignaciones, palesDelMartes) {
-		t.Errorf("Ana sigue con los palés del lunes hasta la 1, así que los del martes a las 00:30 son para Luis: %v, %v", asignaciones, err)
-	}
+	asignaciones, err = reparto.Repartir(turnos.DiaDe(martes))
+	require.That(t, err).IsNil()
+	verify.That(t, asignaciones).Eq(palesDelMartes)
 }

@@ -93,7 +93,7 @@ func (r RepartosDeTareas) candidatos(hueco Hueco) []string {
 	return candidatos
 }
 
-func (r *RepartosDeTareas) Repartir(dia Dia) ([]string, error) {
+func (r *RepartosDeTareas) Repartir(dia Dia) ([]Asignacion, error) {
 	huecos := r.huecosPorDia[dia]
 	anteriores := slices.Clone(huecos)
 
@@ -108,13 +108,13 @@ func (r *RepartosDeTareas) Repartir(dia Dia) ([]string, error) {
 
 	r.cubrirAplazables(dia)
 
-	cubiertos := make([]string, len(huecos))
+	asignaciones := make([]Asignacion, len(huecos))
 
 	for indice, hueco := range huecos {
-		cubiertos[indice] = hueco.cubiertoPor
+		asignaciones[indice] = Asignacion{Tarea: hueco.tarea, Tramo: hueco.tramo, Telefono: hueco.cubiertoPor}
 	}
 
-	return cubiertos, nil
+	return asignaciones, nil
 }
 
 func (r *RepartosDeTareas) cubrirAplazables(dia Dia) {

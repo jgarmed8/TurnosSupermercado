@@ -16,3 +16,9 @@ func (h Hueco) ocupaA(telefono string, tramo TramoHorario) bool {
 func (h Hueco) pendienteObligatorio() bool {
 	return !h.aplazable && h.cubiertoPor == ""
 }
+
+type Asignacion struct {
+	Tarea    Tarea
+	Tramo    TramoHorario
+	Telefono string
+}

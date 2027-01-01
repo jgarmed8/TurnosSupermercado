@@ -7,6 +7,14 @@ type TramoHorario struct {
 	fin    time.Time
 }
 
+func (t TramoHorario) Inicio() time.Time {
+	return t.inicio
+}
+
+func (t TramoHorario) Fin() time.Time {
+	return t.fin
+}
+
 func (t TramoHorario) valido() bool {
 	return t.inicio.Before(t.fin)
 }

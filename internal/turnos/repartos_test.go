@@ -38,8 +38,12 @@ func TestAgregarTrabajador(t *testing.T) {
 	if err := reparto.AgregarHueco(dia, "reposición", tramoDePrueba(t, 11, 0, 12, 0), true); err != nil {
 		t.Fatal(err)
 	}
-	if cubiertos, err := reparto.Repartir(dia); err != nil || !slices.Equal(cubiertos, []string{ana, ""}) {
-		t.Errorf("Ana tendría que seguir en caja y sin poder reponer: %v, %v", cubiertos, err)
+	esperadas := []Asignacion{
+		{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana},
+		{Tarea: "reposición", Tramo: tramoDePrueba(t, 11, 0, 12, 0)},
+	}
+	if asignaciones, err := reparto.Repartir(dia); err != nil || !slices.Equal(asignaciones, esperadas) {
+		t.Errorf("Ana tendría que seguir en caja y sin poder reponer: %v, %v", asignaciones, err)
 	}
 }
 
@@ -59,8 +63,8 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 		t.Errorf("tramo de otro día: error obtenido %v", err)
 	}
 	for _, dia := range []Dia{DiaDe(time.Time{}), otroDia} {
-		if cubiertos, err := reparto.Repartir(dia); err != nil || len(cubiertos) != 0 {
-			t.Errorf("no tendría que haber huecos guardados el %v: %v, %v", dia, cubiertos, err)
+		if asignaciones, err := reparto.Repartir(dia); err != nil || len(asignaciones) != 0 {
+			t.Errorf("no tendría que haber huecos guardados el %v: %v, %v", dia, asignaciones, err)
 		}
 	}
 }
@@ -78,8 +82,12 @@ func TestCajaHastaLasOnceYLuegoPales(t *testing.T) {
 	if err := reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 11, 0, 12, 0), false); err != nil {
 		t.Fatal(err)
 	}
-	if cubiertos, err := reparto.Repartir(dia); err != nil || !slices.Equal(cubiertos, []string{ana, ana}) {
-		t.Errorf("Ana puede hacer la caja hasta las 11 y luego los palés: %v, %v", cubiertos, err)
+	esperadas := []Asignacion{
+		{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana},
+		{Tarea: "palés", Tramo: tramoDePrueba(t, 11, 0, 12, 0), Telefono: ana},
+	}
+	if asignaciones, err := reparto.Repartir(dia); err != nil || !slices.Equal(asignaciones, esperadas) {
+		t.Errorf("Ana puede hacer la caja hasta las 11 y luego los palés: %v, %v", asignaciones, err)
 	}
 }
 
@@ -93,16 +101,17 @@ func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cajaConAna := []Asignacion{{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana}}
 
 	casos := []struct {
 		nombre         string
 		disponibilidad []TramoHorario
-		cubiertos      []string
+		asignaciones   []Asignacion
 		esperado       error
 	}{
-		{"de 10:00 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, []string{ana}, nil},
-		{"de 10:30 a 11:00 y de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 30, 11, 0), tramoDePrueba(t, 10, 0, 10, 30)}, []string{ana}, nil},
-		{"de 10:40 a 11:00, de 10:00 a 10:45 y de 10:10 a 10:20", []TramoHorario{tramoDePrueba(t, 10, 40, 11, 0), tramoDePrueba(t, 10, 0, 10, 45), tramoDePrueba(t, 10, 10, 10, 20)}, []string{ana}, nil},
+		{"de 10:00 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, cajaConAna, nil},
+		{"de 10:30 a 11:00 y de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 30, 11, 0), tramoDePrueba(t, 10, 0, 10, 30)}, cajaConAna, nil},
+		{"de 10:40 a 11:00, de 10:00 a 10:45 y de 10:10 a 10:20", []TramoHorario{tramoDePrueba(t, 10, 40, 11, 0), tramoDePrueba(t, 10, 0, 10, 45), tramoDePrueba(t, 10, 10, 10, 20)}, cajaConAna, nil},
 		{"de 10:00 a 10:30 y de 10:45 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30), tramoDePrueba(t, 10, 45, 11, 0)}, nil, SinSolucionError{dia}},
 		{"solo de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30)}, nil, SinSolucionError{dia}},
 		{"de 10:00 a 11:00 pero al día siguiente", []TramoHorario{elDiaSiguiente}, nil, SinSolucionError{dia}},
@@ -117,9 +126,9 @@ func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 			if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
 				t.Fatal(err)
 			}
-			cubiertos, err := reparto.Repartir(dia)
-			if !errors.Is(err, caso.esperado) || !slices.Equal(cubiertos, caso.cubiertos) {
-				t.Errorf("caja de 10:00 a 11:00: esperaba %v, %v y he obtenido %v, %v", caso.cubiertos, caso.esperado, cubiertos, err)
+			asignaciones, err := reparto.Repartir(dia)
+			if !errors.Is(err, caso.esperado) || !slices.Equal(asignaciones, caso.asignaciones) {
+				t.Errorf("caja de 10:00 a 11:00: esperaba %v, %v y he obtenido %v, %v", caso.asignaciones, caso.esperado, asignaciones, err)
 			}
 		})
 	}

@@ -80,18 +80,37 @@ func TestHU001RepartoDePales(t *testing.T) {
 				}
 			}
 
-			cubiertos, err := reparto.Repartir(dia)
+			asignaciones, err := reparto.Repartir(dia)
 			require.That(t, err).IsError(caso.esperado)
 			if err != nil {
 				return
 			}
-			require.That(t, cubiertos).Length().Eq(len(huecos))
-			verify.That(t, cubiertos[:2]).IsDisjointSetFrom([]string{""})
-			tienda := []string{cubiertos[0], cubiertos[1], cubiertos[4]}
-			verify.That(t, cubiertos[2:4], verify.Context{Name: "grupo", Value: "a Granada"}).IsEqualSet(caso.pales)
-			verify.That(t, tienda, verify.Context{Name: "grupo", Value: "en la tienda"}).IsEqualSet(caso.resto)
+
+			require.That(t, asignaciones).Length().Eq(len(huecos))
+
+			cajas := quienesHacen(asignaciones, "caja", martes.Add(8*time.Hour), martes.Add(11*time.Hour+30*time.Minute))
+			pales := quienesHacen(asignaciones, "palés", martes.Add(8*time.Hour), martes.Add(10*time.Hour+30*time.Minute))
+			reposicion := quienesHacen(asignaciones, "reposición", martes.Add(9*time.Hour+30*time.Minute), martes.Add(11*time.Hour+30*time.Minute))
+
+			require.That(t, cajas).Length().Eq(2)
+			require.That(t, pales).Length().Eq(2)
+			require.That(t, reposicion).Length().Eq(1)
+
+			verify.That(t, cajas).IsDisjointSetFrom([]string{""})
+			verify.That(t, pales, verify.Context{Name: "grupo", Value: "a Granada"}).IsEqualSet(caso.pales)
+			verify.That(t, append(cajas, reposicion...), verify.Context{Name: "grupo", Value: "en la tienda"}).IsEqualSet(caso.resto)
 		})
 	}
+}
+
+func quienesHacen(asignaciones []turnos.Asignacion, tarea turnos.Tarea, inicio, fin time.Time) []string {
+	var telefonos []string
+	for _, asignacion := range asignaciones {
+		if asignacion.Tarea == tarea && asignacion.Tramo.Inicio().Equal(inicio) && asignacion.Tramo.Fin().Equal(fin) {
+			telefonos = append(telefonos, asignacion.Telefono)
+		}
+	}
+	return telefonos
 }
 
 func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
@@ -117,8 +136,13 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour, 25*time.Hour), false); err != nil {
 		t.Fatal(err)
 	}
-	if cubiertos, err := reparto.Repartir(turnos.DiaDe(lunes)); err != nil || !slices.Equal(cubiertos, []string{ana}) {
-		t.Fatalf("el lunes los palés tendrían que ser para Ana: %v, %v", cubiertos, err)
+
+	palesDelLunes := []turnos.Asignacion{
+		{Tarea: "palés", Tramo: tramo(23*time.Hour, 25*time.Hour), Telefono: ana},
+	}
+
+	if asignaciones, err := reparto.Repartir(turnos.DiaDe(lunes)); err != nil || !slices.Equal(asignaciones, palesDelLunes) {
+		t.Fatalf("el lunes los palés tendrían que ser para Ana: %v, %v", asignaciones, err)
 	}
 
 	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false); err != nil {
@@ -131,7 +155,12 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	if err := reparto.AgregarHueco(turnos.DiaDe(martes), "palés", tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), false); err != nil {
 		t.Fatal(err)
 	}
-	if cubiertos, err := reparto.Repartir(turnos.DiaDe(martes)); err != nil || !slices.Equal(cubiertos, []string{luis}) {
-		t.Errorf("Ana sigue con los palés del lunes hasta la 1, así que los del martes a las 00:30 son para Luis: %v, %v", cubiertos, err)
+
+	palesDelMartes := []turnos.Asignacion{
+		{Tarea: "palés", Tramo: tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), Telefono: luis},
+	}
+
+	if asignaciones, err := reparto.Repartir(turnos.DiaDe(martes)); err != nil || !slices.Equal(asignaciones, palesDelMartes) {
+		t.Errorf("Ana sigue con los palés del lunes hasta la 1, así que los del martes a las 00:30 son para Luis: %v, %v", asignaciones, err)
 	}
 }

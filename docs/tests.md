@@ -97,4 +97,4 @@ Mantengo `make test` para ejecutar todos los tests.
 
 Cada caso crea su propio reparto, utiliza fechas fijas y no necesita servicios externos. He repetido los tests treinta veces con `-shuffle=on`. Go indica unos pocos milisegundos para la ejecución de los tests. Compruebo los resultados esperados sin calcular de nuevo el reparto ni revisar la salida a mano.
 
-Los tests detectan los errores introducidos en la lógica del reparto. También he comprobado que se pueden ejecutar con los fuentes sin permisos de escritura.
+Los tests detectan los errores introducidos en la lógica del reparto.

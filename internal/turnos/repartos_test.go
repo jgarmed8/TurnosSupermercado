@@ -164,3 +164,41 @@ func TestCajaYPalesALaVez(t *testing.T) {
 		})
 	}
 }
+
+func TestReposicionConGenteSuficiente(t *testing.T) {
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	horario := []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}
+
+	casos := []struct {
+		nombre    string
+		ana, luis string
+	}{
+		{"Ana con el primer teléfono", "600000001", "600000002"},
+		{"Luis con el primer teléfono", "600000002", "600000001"},
+	}
+
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			reparto := NewRepartosDeTareas()
+			if err := reparto.AgregarTrabajador(caso.ana, horario, "caja", "reposición"); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarTrabajador(caso.luis, horario, "caja"); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarHueco(dia, "caja", horario[0], false); err != nil {
+				t.Fatal(err)
+			}
+			if err := reparto.AgregarHueco(dia, "reposición", horario[0], true); err != nil {
+				t.Fatal(err)
+			}
+			esperadas := []Asignacion{
+				{Tarea: "caja", Tramo: horario[0], Telefono: caso.luis},
+				{Tarea: "reposición", Tramo: horario[0], Telefono: caso.ana},
+			}
+			if asignaciones, err := reparto.Repartir(dia); err != nil || !slices.Equal(asignaciones, esperadas) {
+				t.Errorf("Luis puede hacer la caja, así que Ana tendría que reponer: %v, %v", asignaciones, err)
+			}
+		})
+	}
+}

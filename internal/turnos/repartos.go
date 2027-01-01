@@ -96,17 +96,18 @@ func (r RepartosDeTareas) candidatos(hueco Hueco) []string {
 func (r *RepartosDeTareas) Repartir(dia Dia) ([]Asignacion, error) {
 	huecos := r.huecosPorDia[dia]
 	anteriores := slices.Clone(huecos)
+	necesarios := make([]bool, len(huecos))
 
-	for indice := range huecos {
-		huecos[indice].cubiertoPor = ""
+	for indice, hueco := range huecos {
+		necesarios[indice] = !hueco.aplazable
 	}
 
-	if !r.cubrirObligatoriosDesde(dia, 0) {
+	if !r.cubrir(dia, necesarios) {
 		copy(huecos, anteriores)
 		return nil, SinSolucionError{Dia: dia}
 	}
 
-	r.cubrirAplazables(dia)
+	r.cubrirAplazables(dia, necesarios)
 
 	asignaciones := make([]Asignacion, len(huecos))
 
@@ -117,22 +118,38 @@ func (r *RepartosDeTareas) Repartir(dia Dia) ([]Asignacion, error) {
 	return asignaciones, nil
 }
 
-func (r *RepartosDeTareas) cubrirAplazables(dia Dia) {
+func (r *RepartosDeTareas) cubrirAplazables(dia Dia, necesarios []bool) {
 	huecos := r.huecosPorDia[dia]
 
 	for indice := range huecos {
-		if huecos[indice].cubiertoPor == "" {
-			if candidatos := r.candidatos(huecos[indice]); len(candidatos) > 0 {
-				huecos[indice].cubiertoPor = candidatos[0]
-			}
+		if necesarios[indice] {
+			continue
+		}
+
+		cubiertos := slices.Clone(huecos)
+		necesarios[indice] = true
+
+		if !r.cubrir(dia, necesarios) {
+			necesarios[indice] = false
+			copy(huecos, cubiertos)
 		}
 	}
 }
 
-func (r *RepartosDeTareas) cubrirObligatoriosDesde(dia Dia, indice int) bool {
+func (r *RepartosDeTareas) cubrir(dia Dia, necesarios []bool) bool {
 	huecos := r.huecosPorDia[dia]
 
-	for indice < len(huecos) && !huecos[indice].pendienteObligatorio() {
+	for indice := range huecos {
+		huecos[indice].cubiertoPor = ""
+	}
+
+	return r.cubrirDesde(dia, necesarios, 0)
+}
+
+func (r *RepartosDeTareas) cubrirDesde(dia Dia, necesarios []bool, indice int) bool {
+	huecos := r.huecosPorDia[dia]
+
+	for indice < len(huecos) && !necesarios[indice] {
 		indice++
 	}
 
@@ -143,7 +160,7 @@ func (r *RepartosDeTareas) cubrirObligatoriosDesde(dia Dia, indice int) bool {
 	for _, telefono := range r.candidatos(huecos[indice]) {
 		huecos[indice].cubiertoPor = telefono
 
-		if r.cubrirObligatoriosDesde(dia, indice+1) {
+		if r.cubrirDesde(dia, necesarios, indice+1) {
 			return true
 		}
 	}

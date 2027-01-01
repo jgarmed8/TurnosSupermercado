@@ -1,6 +1,6 @@
 # Herramientas para los tests
 
-Necesito comprobar que Juan puede cubrir las tareas obligatorias del día respetando la disponibilidad y las tareas permitidas de cada trabajador, o saber que no hay solución.
+Necesito comprobar que el reparto cubre las tareas obligatorias del día respetando la disponibilidad y las tareas permitidas de cada trabajador. Si no se puede, por ejemplo si Luis se tiene que ir a las 10, Juan tiene que recibir un error en vez de un reparto con tareas obligatorias sin cubrir, y conservar el que ya tenía.
 
 ## Búsqueda de opciones
 

@@ -55,25 +55,25 @@ Go-testpredicate tarda 152,6 ms, frente a los 198,3 ms de go-testdeep, 204,9 ms 
 
 ### Criterios
 
-Los casos de la HU001 parten de la misma mañana. En el caso en que solo quedan dos trabajadores en la tienda, quito a Diego y cambia el reparto esperado, pero los huecos son los mismos. Descarto los marcos que me obliguen a repetir la preparación del reparto y sus comprobaciones para cada variante.
+Si en un caso de la HU001 fallan a la vez el grupo que va a Granada y el de la tienda, quiero ver los dos fallos en la misma ejecución, igual que con las aserciones quiero saber qué trabajadores faltan o sobran. Descarto los marcos que dejen de comprobar el caso en el primer grupo que falla.
 
-Compararé cuánto tarda cada marco en ejecutar los mismos casos de la HU001.
+Entre los que cumplan el criterio, compararé cuánto tarda cada uno en ejecutar los mismos casos de la HU001.
 
 ### Pruebas
 
 He probado [testing](https://pkg.go.dev/testing), [Goblin](https://github.com/franela/goblin), [GoConvey](https://github.com/smartystreets/goconvey), [GoCheck](https://github.com/go-check/check), [Testify Suite](https://github.com/stretchr/testify), [Ginkgo](https://github.com/onsi/ginkgo) y [Testcase](https://github.com/adamluzsi/testcase).
 
-Con todos he podido reutilizar la preparación y cambiar los datos del caso en el que falta Diego. En la primera comparación testing y Goblin son los más rápidos, pero también cambian las aserciones. He repetido la prueba con las mismas aserciones de Testify para los resultados del reparto.
-
-![Mediciones de los marcos de tests](capturas/marcos-tiempos.png)
-
-Al permitir que cualquier trabajador haga cualquier tarea, testing muestra los fallos de los dos grupos y Goblin solo el de la tienda.
+Al permitir que cualquier trabajador haga cualquier tarea, en dos casos fallan los dos grupos. Con testing, GoCheck, Testify Suite y Testcase se ven los dos fallos. GoConvey se para en el primero con su configuración por defecto, pero con la opción `FailureContinues` también muestra los dos. Goblin y Ginkgo solo muestran uno.
 
 ![Comparación de varios fallos en un mismo caso](capturas/marcos-varias-aserciones.png)
 
+En testing y Testify Suite compruebo los resultados con `if` y `t.Errorf`, mientras que en GoCheck, GoConvey y Testcase uso sus propias funciones, así que en esos tres la diferencia de tiempo no es solo del marco. GoConvey con `FailureContinues` lo he medido después que los demás.
+
+![Mediciones de los marcos de tests](capturas/marcos-tiempos.png)
+
 ### Elección
 
-Testing tarda 252,2 ± 4,0 ms y Goblin 253,1 ± 3,9 ms. Los dos permiten reutilizar la preparación y no hay una diferencia clara de tiempo. Mantengo testing porque en esta prueba veo también qué trabajadores faltan o sobran en Granada, que es lo que buscaba con las aserciones.
+Descarto Goblin y Ginkgo. De los demás, testing tarda 146,7 ± 3,4 ms, GoConvey 168,1 ± 2,8 ms, GoCheck 177,0 ± 3,9 ms, Testify Suite 289,8 ± 4,4 ms y Testcase 564,8 ± 11,3 ms. Mantengo testing.
 
 ## Herramienta CLI para ejecutar los tests
 

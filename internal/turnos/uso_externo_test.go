@@ -128,9 +128,8 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 
 	const ana, luis = "600000001", "600000002"
 	reparto := turnos.NewRepartosDeTareas()
-	for _, telefono := range []string{ana, luis} {
-		require.That(t, reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés")).IsNil()
-	}
+	require.That(t, reparto.AgregarTrabajador(ana, []turnos.TramoHorario{tramo(22*time.Hour, 25*time.Hour+30*time.Minute)}, "caja", "palés")).IsNil()
+	require.That(t, reparto.AgregarTrabajador(luis, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés")).IsNil()
 
 	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour, 25*time.Hour), false)).IsNil()
 
@@ -142,7 +141,8 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	require.That(t, err).IsNil()
 	require.That(t, asignaciones).Eq(palesDelLunes)
 
-	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 23*time.Hour+30*time.Minute), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour+30*time.Minute, 26*time.Hour), false)).IsNil()
 	_, err = reparto.Repartir(turnos.DiaDe(lunes))
 	require.That(t, err).IsError(turnos.SinSolucionError{Dia: turnos.DiaDe(lunes)})
 

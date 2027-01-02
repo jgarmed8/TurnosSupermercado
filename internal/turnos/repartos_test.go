@@ -168,23 +168,27 @@ func TestReposicionConGenteSuficiente(t *testing.T) {
 }
 
 func TestUnaReposicionQueNoCabeNoQuitaLaSiguiente(t *testing.T) {
-	const ana = "600000001"
+	const ana, luis, marta = "600000001", "600000002", "600000003"
 	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
-	deDiezAOnce := tramoDePrueba(t, 10, 0, 11, 0)
-	deOnceADoce := tramoDePrueba(t, 11, 0, 12, 0)
+	deDiezADoce := tramoDePrueba(t, 10, 0, 12, 0)
 
 	reparto := NewRepartosDeTareas()
-	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "reposición")).IsNil()
-	require.That(t, reparto.AgregarHueco(dia, "caja", deDiezAOnce, false)).IsNil()
-	require.That(t, reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true)).IsNil()
-	require.That(t, reparto.AgregarHueco(dia, "reposición", deOnceADoce, true)).IsNil()
+	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{deDiezADoce}, "caja", "palés")).IsNil()
+	require.That(t, reparto.AgregarTrabajador(luis, []TramoHorario{deDiezADoce}, "caja", "palés")).IsNil()
+	require.That(t, reparto.AgregarTrabajador(marta, []TramoHorario{tramoDePrueba(t, 10, 0, 13, 0)}, "caja", "reposición")).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "caja", deDiezADoce, false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "palés", deDiezADoce, false)).IsNil()
+	for _, hora := range []int{10, 12, 11} {
+		require.That(t, reparto.AgregarHueco(dia, "reposición", tramoDePrueba(t, hora, 0, hora+1, 0), true)).IsNil()
+	}
 
 	asignaciones, err := reparto.Repartir(dia)
 	require.That(t, err).IsNil()
-	verify.That(t, asignaciones).Eq([]Asignacion{
-		{Tarea: "caja", Tramo: deDiezAOnce, Telefono: ana},
-		{Tarea: "reposición", Tramo: deDiezAOnce},
-		{Tarea: "reposición", Tramo: deOnceADoce, Telefono: ana},
+	sinCubrir := slices.DeleteFunc(slices.Clone(asignaciones), func(a Asignacion) bool { return a.Telefono != "" })
+	verify.That(t, sinCubrir).Eq([]Asignacion{
+		{Tarea: "reposición", Tramo: tramoDePrueba(t, 10, 0, 11, 0)},
+		{Tarea: "reposición", Tramo: tramoDePrueba(t, 11, 0, 12, 0)},
 	})
 }
 

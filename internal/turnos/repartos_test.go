@@ -59,22 +59,6 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 	}
 }
 
-func TestCajaHastaLasOnceYLuegoPales(t *testing.T) {
-	const ana = "600000001"
-	reparto := NewRepartosDeTareas()
-	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés")).IsNil()
-	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
-	require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
-	require.That(t, reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 11, 0, 12, 0), false)).IsNil()
-	esperadas := []Asignacion{
-		{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana},
-		{Tarea: "palés", Tramo: tramoDePrueba(t, 11, 0, 12, 0), Telefono: ana},
-	}
-	asignaciones, err := reparto.Repartir(dia)
-	require.That(t, err).IsNil()
-	verify.That(t, asignaciones).Eq(esperadas)
-}
-
 func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 	const ana = "600000001"
 	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))

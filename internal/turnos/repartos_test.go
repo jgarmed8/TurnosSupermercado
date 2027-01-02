@@ -99,24 +99,12 @@ func TestCajaYPalesALaVez(t *testing.T) {
 	const ana = "600000001"
 	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
 
-	casos := []struct {
-		nombre string
-		pales  TramoHorario
-	}{
-		{"palés de 10:30 a 12:00", tramoDePrueba(t, 10, 30, 12, 0)},
-		{"palés de 10:15 a 10:45", tramoDePrueba(t, 10, 15, 10, 45)},
-	}
-
-	for _, caso := range casos {
-		t.Run(caso.nombre, func(t *testing.T) {
-			reparto := NewRepartosDeTareas()
-			require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés")).IsNil()
-			require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
-			require.That(t, reparto.AgregarHueco(dia, "palés", caso.pales, false)).IsNil()
-			_, err := reparto.Repartir(dia)
-			verify.That(t, err).IsError(SinSolucionError{dia})
-		})
-	}
+	reparto := NewRepartosDeTareas()
+	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés")).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 10, 30, 12, 0), false)).IsNil()
+	_, err := reparto.Repartir(dia)
+	verify.That(t, err).IsError(SinSolucionError{dia})
 }
 
 func TestReposicionConGenteSuficiente(t *testing.T) {

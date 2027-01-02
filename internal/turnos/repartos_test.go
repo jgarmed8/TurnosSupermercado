@@ -194,3 +194,32 @@ func TestReposicionConGenteSuficiente(t *testing.T) {
 		})
 	}
 }
+
+func TestUnaReposicionQueNoCabeNoQuitaLaSiguiente(t *testing.T) {
+	const ana = "600000001"
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	deDiezAOnce := tramoDePrueba(t, 10, 0, 11, 0)
+	deOnceADoce := tramoDePrueba(t, 11, 0, 12, 0)
+
+	reparto := NewRepartosDeTareas()
+	if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "reposición"); err != nil {
+		t.Fatal(err)
+	}
+	if err := reparto.AgregarHueco(dia, "caja", deDiezAOnce, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := reparto.AgregarHueco(dia, "reposición", deOnceADoce, true); err != nil {
+		t.Fatal(err)
+	}
+
+	asignaciones, err := reparto.Repartir(dia)
+	require.That(t, err).IsNil()
+	verify.That(t, asignaciones).Eq([]Asignacion{
+		{Tarea: "caja", Tramo: deDiezAOnce, Telefono: ana},
+		{Tarea: "reposición", Tramo: deDiezAOnce},
+		{Tarea: "reposición", Tramo: deOnceADoce, Telefono: ana},
+	})
+}

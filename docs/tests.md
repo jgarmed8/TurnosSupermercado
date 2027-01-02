@@ -67,13 +67,13 @@ Al permitir que cualquier trabajador haga cualquier tarea, en dos casos fallan l
 
 ![Comparación de varios fallos en un mismo caso](capturas/marcos-varias-aserciones.png)
 
-En testing y Testify Suite compruebo los resultados con `if` y `t.Errorf`, mientras que en GoCheck, GoConvey y Testcase uso sus propias funciones, así que en esos tres la diferencia de tiempo no es solo del marco. GoConvey con `FailureContinues` lo he medido después que los demás.
+Para comparar el tiempo he puesto en los cinco que quedan las mismas comprobaciones, con `if` y `Errorf`, y los he medido a la vez con hyperfine.
 
 ![Mediciones de los marcos de tests](capturas/marcos-tiempos.png)
 
 ### Elección
 
-Descarto Goblin y Ginkgo. De los demás, testing tarda 146,7 ± 3,4 ms, GoConvey 168,1 ± 2,8 ms, GoCheck 177,0 ± 3,9 ms, Testify Suite 289,8 ± 4,4 ms y Testcase 564,8 ± 11,3 ms. Mantengo testing.
+Descarto Goblin y Ginkgo. De los demás, testing tarda 143,2 ± 2,3 ms, GoConvey 161,1 ± 4,9 ms, GoCheck 168,8 ± 4,2 ms, Testify Suite 287,0 ± 7,6 ms y Testcase 543,4 ± 14,0 ms. Mantengo testing.
 
 ## Herramienta CLI para ejecutar los tests
 

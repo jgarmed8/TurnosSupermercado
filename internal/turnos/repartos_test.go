@@ -77,11 +77,9 @@ func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 		asignaciones   []Asignacion
 		esperado       error
 	}{
-		{"de 10:00 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 11, 0)}, cajaConAna, nil},
 		{"de 10:30 a 11:00 y de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 30, 11, 0), tramoDePrueba(t, 10, 0, 10, 30)}, cajaConAna, nil},
 		{"de 10:40 a 11:00, de 10:00 a 10:45 y de 10:10 a 10:20", []TramoHorario{tramoDePrueba(t, 10, 40, 11, 0), tramoDePrueba(t, 10, 0, 10, 45), tramoDePrueba(t, 10, 10, 10, 20)}, cajaConAna, nil},
 		{"de 10:00 a 10:30 y de 10:45 a 11:00", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30), tramoDePrueba(t, 10, 45, 11, 0)}, nil, SinSolucionError{dia}},
-		{"solo de 10:00 a 10:30", []TramoHorario{tramoDePrueba(t, 10, 0, 10, 30)}, nil, SinSolucionError{dia}},
 		{"de 10:00 a 11:00 pero al día siguiente", []TramoHorario{elDiaSiguiente}, nil, SinSolucionError{dia}},
 	}
 

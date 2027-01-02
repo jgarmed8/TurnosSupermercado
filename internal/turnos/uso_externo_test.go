@@ -47,9 +47,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 
 	agregarTrabajador := func(t *testing.T, reparto *turnos.RepartosDeTareas, telefono string, disponibilidad turnos.TramoHorario) {
 		t.Helper()
-		if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, tareas[telefono]...); err != nil {
-			t.Fatal(err)
-		}
+		require.That(t, reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{disponibilidad}, tareas[telefono]...)).IsNil()
 	}
 
 	repartoDelMartes := func(t *testing.T, vinieron ...string) *turnos.RepartosDeTareas {
@@ -59,9 +57,7 @@ func TestHU001RepartoDePales(t *testing.T) {
 			agregarTrabajador(t, reparto, telefono, tramo(t, 8, 0, 11, 30))
 		}
 		for _, hueco := range huecos {
-			if err := reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable); err != nil {
-				t.Fatal(err)
-			}
+			require.That(t, reparto.AgregarHueco(dia, hueco.tarea, hueco.tramo, hueco.aplazable)).IsNil()
 		}
 		return reparto
 	}
@@ -133,14 +129,10 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	const ana, luis = "600000001", "600000002"
 	reparto := turnos.NewRepartosDeTareas()
 	for _, telefono := range []string{ana, luis} {
-		if err := reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés"); err != nil {
-			t.Fatal(err)
-		}
+		require.That(t, reparto.AgregarTrabajador(telefono, []turnos.TramoHorario{tramo(22*time.Hour, 26*time.Hour)}, "palés")).IsNil()
 	}
 
-	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour, 25*time.Hour), false); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "palés", tramo(23*time.Hour, 25*time.Hour), false)).IsNil()
 
 	palesDelLunes := []turnos.Asignacion{
 		{Tarea: "palés", Tramo: tramo(23*time.Hour, 25*time.Hour), Telefono: ana},
@@ -150,15 +142,11 @@ func TestSinSolucionSeQuedaElRepartoAnterior(t *testing.T) {
 	require.That(t, err).IsNil()
 	require.That(t, asignaciones).Eq(palesDelLunes)
 
-	if err := reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarHueco(turnos.DiaDe(lunes), "caja", tramo(23*time.Hour, 24*time.Hour), false)).IsNil()
 	_, err = reparto.Repartir(turnos.DiaDe(lunes))
 	require.That(t, err).IsError(turnos.SinSolucionError{Dia: turnos.DiaDe(lunes)})
 
-	if err := reparto.AgregarHueco(turnos.DiaDe(martes), "palés", tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), false); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarHueco(turnos.DiaDe(martes), "palés", tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), false)).IsNil()
 
 	palesDelMartes := []turnos.Asignacion{
 		{Tarea: "palés", Tramo: tramo(24*time.Hour+30*time.Minute, 25*time.Hour+30*time.Minute), Telefono: luis},

@@ -26,19 +26,13 @@ func TestAgregarTrabajador(t *testing.T) {
 	const ana = "+34 600 000 001"
 	horario := []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}
 	reparto := NewRepartosDeTareas()
-	if err := reparto.AgregarTrabajador(ana, horario, "caja"); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarTrabajador(ana, horario, "caja")).IsNil()
 
 	verify.That(t, reparto.AgregarTrabajador(ana, horario, "reposición")).IsError(TrabajadorRepetidoError{ana})
 
 	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
-	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
-		t.Fatal(err)
-	}
-	if err := reparto.AgregarHueco(dia, "reposición", tramoDePrueba(t, 11, 0, 12, 0), true); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "reposición", tramoDePrueba(t, 11, 0, 12, 0), true)).IsNil()
 	esperadas := []Asignacion{
 		{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana},
 		{Tarea: "reposición", Tramo: tramoDePrueba(t, 11, 0, 12, 0)},
@@ -68,16 +62,10 @@ func TestAgregarHuecoInvalido(t *testing.T) {
 func TestCajaHastaLasOnceYLuegoPales(t *testing.T) {
 	const ana = "600000001"
 	reparto := NewRepartosDeTareas()
-	if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés"); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés")).IsNil()
 	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
-	if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
-		t.Fatal(err)
-	}
-	if err := reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 11, 0, 12, 0), false); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "palés", tramoDePrueba(t, 11, 0, 12, 0), false)).IsNil()
 	esperadas := []Asignacion{
 		{Tarea: "caja", Tramo: tramoDePrueba(t, 10, 0, 11, 0), Telefono: ana},
 		{Tarea: "palés", Tramo: tramoDePrueba(t, 11, 0, 12, 0), Telefono: ana},
@@ -116,12 +104,8 @@ func TestHuecoCubiertoConVariosTramos(t *testing.T) {
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			reparto := NewRepartosDeTareas()
-			if err := reparto.AgregarTrabajador(ana, caso.disponibilidad, "caja"); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
-				t.Fatal(err)
-			}
+			require.That(t, reparto.AgregarTrabajador(ana, caso.disponibilidad, "caja")).IsNil()
+			require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
 			asignaciones, err := reparto.Repartir(dia)
 			verify.That(t, err).IsError(caso.esperado)
 			verify.That(t, asignaciones).Eq(caso.asignaciones)
@@ -144,15 +128,9 @@ func TestCajaYPalesALaVez(t *testing.T) {
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			reparto := NewRepartosDeTareas()
-			if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés"); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "palés", caso.pales, false); err != nil {
-				t.Fatal(err)
-			}
+			require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "palés")).IsNil()
+			require.That(t, reparto.AgregarHueco(dia, "caja", tramoDePrueba(t, 10, 0, 11, 0), false)).IsNil()
+			require.That(t, reparto.AgregarHueco(dia, "palés", caso.pales, false)).IsNil()
 			_, err := reparto.Repartir(dia)
 			verify.That(t, err).IsError(SinSolucionError{dia})
 		})
@@ -174,18 +152,10 @@ func TestReposicionConGenteSuficiente(t *testing.T) {
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
 			reparto := NewRepartosDeTareas()
-			if err := reparto.AgregarTrabajador(caso.ana, horario, "caja", "reposición"); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarTrabajador(caso.luis, horario, "caja"); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "caja", horario[0], false); err != nil {
-				t.Fatal(err)
-			}
-			if err := reparto.AgregarHueco(dia, "reposición", horario[0], true); err != nil {
-				t.Fatal(err)
-			}
+			require.That(t, reparto.AgregarTrabajador(caso.ana, horario, "caja", "reposición")).IsNil()
+			require.That(t, reparto.AgregarTrabajador(caso.luis, horario, "caja")).IsNil()
+			require.That(t, reparto.AgregarHueco(dia, "caja", horario[0], false)).IsNil()
+			require.That(t, reparto.AgregarHueco(dia, "reposición", horario[0], true)).IsNil()
 			esperadas := []Asignacion{
 				{Tarea: "caja", Tramo: horario[0], Telefono: caso.luis},
 				{Tarea: "reposición", Tramo: horario[0], Telefono: caso.ana},
@@ -204,18 +174,10 @@ func TestUnaReposicionQueNoCabeNoQuitaLaSiguiente(t *testing.T) {
 	deOnceADoce := tramoDePrueba(t, 11, 0, 12, 0)
 
 	reparto := NewRepartosDeTareas()
-	if err := reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "reposición"); err != nil {
-		t.Fatal(err)
-	}
-	if err := reparto.AgregarHueco(dia, "caja", deDiezAOnce, false); err != nil {
-		t.Fatal(err)
-	}
-	if err := reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true); err != nil {
-		t.Fatal(err)
-	}
-	if err := reparto.AgregarHueco(dia, "reposición", deOnceADoce, true); err != nil {
-		t.Fatal(err)
-	}
+	require.That(t, reparto.AgregarTrabajador(ana, []TramoHorario{tramoDePrueba(t, 10, 0, 12, 0)}, "caja", "reposición")).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "caja", deDiezAOnce, false)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true)).IsNil()
+	require.That(t, reparto.AgregarHueco(dia, "reposición", deOnceADoce, true)).IsNil()
 
 	asignaciones, err := reparto.Repartir(dia)
 	require.That(t, err).IsNil()
@@ -230,15 +192,11 @@ func cincoOcupadosDeOchoAOnce(t *testing.T, dia Dia) *RepartosDeTareas {
 	t.Helper()
 	reparto := NewRepartosDeTareas()
 	for i := range 5 {
-		if err := reparto.AgregarTrabajador(fmt.Sprint(600000001+i), []TramoHorario{tramoDePrueba(t, 8, 0, 11, 0)}, "caja", "palés", "reposición"); err != nil {
-			t.Fatal(err)
-		}
+		require.That(t, reparto.AgregarTrabajador(fmt.Sprint(600000001+i), []TramoHorario{tramoDePrueba(t, 8, 0, 11, 0)}, "caja", "palés", "reposición")).IsNil()
 	}
 	for hora := 8; hora < 11; hora++ {
 		for _, tarea := range []Tarea{"caja", "caja", "caja", "palés", "palés"} {
-			if err := reparto.AgregarHueco(dia, tarea, tramoDePrueba(t, hora, 0, hora+1, 0), false); err != nil {
-				t.Fatal(err)
-			}
+			require.That(t, reparto.AgregarHueco(dia, tarea, tramoDePrueba(t, hora, 0, hora+1, 0), false)).IsNil()
 		}
 	}
 	return reparto
@@ -250,9 +208,7 @@ func TestConTodosOcupados(t *testing.T) {
 
 	t.Run("la reposición de las 10 se queda sin cubrir", func(t *testing.T) {
 		reparto := cincoOcupadosDeOchoAOnce(t, dia)
-		if err := reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true); err != nil {
-			t.Fatal(err)
-		}
+		require.That(t, reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true)).IsNil()
 
 		asignaciones, err := reparto.Repartir(dia)
 		require.That(t, err).IsNil()
@@ -263,9 +219,7 @@ func TestConTodosOcupados(t *testing.T) {
 
 	t.Run("con una caja más a las 10 no hay solución", func(t *testing.T) {
 		reparto := cincoOcupadosDeOchoAOnce(t, dia)
-		if err := reparto.AgregarHueco(dia, "caja", deDiezAOnce, false); err != nil {
-			t.Fatal(err)
-		}
+		require.That(t, reparto.AgregarHueco(dia, "caja", deDiezAOnce, false)).IsNil()
 
 		_, err := reparto.Repartir(dia)
 		verify.That(t, err).IsError(SinSolucionError{dia})

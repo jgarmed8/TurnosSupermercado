@@ -102,7 +102,7 @@ func (r *RepartosDeTareas) Repartir(dia Dia) ([]Asignacion, error) {
 		necesarios[indice] = !hueco.aplazable
 	}
 
-	if !r.cubrir(dia, necesarios) {
+	if r.faltaGente(dia, necesarios) || !r.cubrir(dia, necesarios) {
 		copy(huecos, anteriores)
 		return nil, SinSolucionError{Dia: dia}
 	}
@@ -129,11 +129,53 @@ func (r *RepartosDeTareas) cubrirAplazables(dia Dia, necesarios []bool) {
 		cubiertos := slices.Clone(huecos)
 		necesarios[indice] = true
 
-		if !r.cubrir(dia, necesarios) {
+		if r.faltaGente(dia, necesarios) || !r.cubrir(dia, necesarios) {
 			necesarios[indice] = false
 			copy(huecos, cubiertos)
 		}
 	}
+}
+
+func (r RepartosDeTareas) faltaGente(dia Dia, necesarios []bool) bool {
+	huecos := r.huecosPorDia[dia]
+
+	for indice, hueco := range huecos {
+		if !necesarios[indice] {
+			continue
+		}
+
+		quienCubre := make(map[string]int)
+
+		for indiceOtro, otro := range huecos {
+			if !necesarios[indiceOtro] || !otro.tramo.incluye(hueco.tramo.inicio) {
+				continue
+			}
+
+			if !r.alguienPara(huecos, indiceOtro, quienCubre, make(map[string]bool)) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func (r RepartosDeTareas) alguienPara(huecos []Hueco, indice int, quienCubre map[string]int, probados map[string]bool) bool {
+	for telefono, trabajador := range r.plantilla {
+		if probados[telefono] || !trabajador.puedeRealizar(huecos[indice].tarea) || !trabajador.disponibleDurante(huecos[indice].tramo) {
+			continue
+		}
+
+		probados[telefono] = true
+		anterior, ocupado := quienCubre[telefono]
+
+		if !ocupado || r.alguienPara(huecos, anterior, quienCubre, probados) {
+			quienCubre[telefono] = indice
+			return true
+		}
+	}
+
+	return false
 }
 
 func (r *RepartosDeTareas) cubrir(dia Dia, necesarios []bool) bool {

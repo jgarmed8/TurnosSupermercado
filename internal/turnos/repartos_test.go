@@ -1,6 +1,8 @@
 package turnos
 
 import (
+	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -221,5 +223,51 @@ func TestUnaReposicionQueNoCabeNoQuitaLaSiguiente(t *testing.T) {
 		{Tarea: "caja", Tramo: deDiezAOnce, Telefono: ana},
 		{Tarea: "reposición", Tramo: deDiezAOnce},
 		{Tarea: "reposición", Tramo: deOnceADoce, Telefono: ana},
+	})
+}
+
+func cincoOcupadosDeOchoAOnce(t *testing.T, dia Dia) *RepartosDeTareas {
+	t.Helper()
+	reparto := NewRepartosDeTareas()
+	for i := range 5 {
+		if err := reparto.AgregarTrabajador(fmt.Sprint(600000001+i), []TramoHorario{tramoDePrueba(t, 8, 0, 11, 0)}, "caja", "palés", "reposición"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for hora := 8; hora < 11; hora++ {
+		for _, tarea := range []Tarea{"caja", "caja", "caja", "palés", "palés"} {
+			if err := reparto.AgregarHueco(dia, tarea, tramoDePrueba(t, hora, 0, hora+1, 0), false); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return reparto
+}
+
+func TestConTodosOcupados(t *testing.T) {
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	deDiezAOnce := tramoDePrueba(t, 10, 0, 11, 0)
+
+	t.Run("la reposición de las 10 se queda sin cubrir", func(t *testing.T) {
+		reparto := cincoOcupadosDeOchoAOnce(t, dia)
+		if err := reparto.AgregarHueco(dia, "reposición", deDiezAOnce, true); err != nil {
+			t.Fatal(err)
+		}
+
+		asignaciones, err := reparto.Repartir(dia)
+		require.That(t, err).IsNil()
+		sinCubrir := slices.DeleteFunc(slices.Clone(asignaciones), func(a Asignacion) bool { return a.Telefono != "" })
+		verify.That(t, asignaciones).Length().Eq(16)
+		verify.That(t, sinCubrir).Eq([]Asignacion{{Tarea: "reposición", Tramo: deDiezAOnce}})
+	})
+
+	t.Run("con una caja más a las 10 no hay solución", func(t *testing.T) {
+		reparto := cincoOcupadosDeOchoAOnce(t, dia)
+		if err := reparto.AgregarHueco(dia, "caja", deDiezAOnce, false); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := reparto.Repartir(dia)
+		verify.That(t, err).IsError(SinSolucionError{dia})
 	})
 }

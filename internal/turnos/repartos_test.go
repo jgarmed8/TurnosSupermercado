@@ -225,3 +225,27 @@ func TestConTodosOcupados(t *testing.T) {
 		verify.That(t, err).IsError(SinSolucionError{dia})
 	})
 }
+
+func TestReposicionQueSoloSabeHacerUno(t *testing.T) {
+	dia := DiaDe(time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC))
+	deOchoADoce := tramoDePrueba(t, 8, 0, 12, 0)
+
+	reparto := NewRepartosDeTareas()
+	require.That(t, reparto.AgregarTrabajador("600000001", []TramoHorario{deOchoADoce}, "caja", "palés", "reposición")).IsNil()
+	for i := range 4 {
+		require.That(t, reparto.AgregarTrabajador(fmt.Sprint(600000002+i), []TramoHorario{deOchoADoce}, "caja", "palés")).IsNil()
+	}
+	for hora := 8; hora < 12; hora++ {
+		for _, tarea := range []Tarea{"caja", "caja", "palés", "palés"} {
+			require.That(t, reparto.AgregarHueco(dia, tarea, tramoDePrueba(t, hora, 0, hora+1, 0), false)).IsNil()
+		}
+	}
+	require.That(t, reparto.AgregarHueco(dia, "reposición", deOchoADoce, true)).IsNil()
+
+	asignaciones, err := reparto.Repartir(dia)
+	require.That(t, err).IsNil()
+	sinCubrir := slices.DeleteFunc(slices.Clone(asignaciones), func(a Asignacion) bool { return a.Telefono != "" })
+	verify.That(t, asignaciones).Length().Eq(17)
+	verify.That(t, sinCubrir).IsEmpty()
+	verify.That(t, asignaciones).IsSupersetOf([]Asignacion{{Tarea: "reposición", Tramo: deOchoADoce, Telefono: "600000001"}})
+}

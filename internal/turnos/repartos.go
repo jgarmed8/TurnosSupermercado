@@ -185,29 +185,36 @@ func (r *RepartosDeTareas) cubrir(dia Dia, necesarios []bool) bool {
 		huecos[indice].cubiertoPor = ""
 	}
 
-	return r.cubrirDesde(dia, necesarios, 0)
+	return r.cubrirDesde(dia, necesarios)
 }
 
-func (r *RepartosDeTareas) cubrirDesde(dia Dia, necesarios []bool, indice int) bool {
+func (r *RepartosDeTareas) cubrirDesde(dia Dia, necesarios []bool) bool {
 	huecos := r.huecosPorDia[dia]
+	elegido, opciones := -1, []string(nil)
 
-	for indice < len(huecos) && !necesarios[indice] {
-		indice++
+	for indice, hueco := range huecos {
+		if !necesarios[indice] || hueco.cubiertoPor != "" {
+			continue
+		}
+
+		if candidatos := r.candidatos(hueco); elegido == -1 || len(candidatos) < len(opciones) {
+			elegido, opciones = indice, candidatos
+		}
 	}
 
-	if indice == len(huecos) {
+	if elegido == -1 {
 		return true
 	}
 
-	for _, telefono := range r.candidatos(huecos[indice]) {
-		huecos[indice].cubiertoPor = telefono
+	for _, telefono := range opciones {
+		huecos[elegido].cubiertoPor = telefono
 
-		if r.cubrirDesde(dia, necesarios, indice+1) {
+		if r.cubrirDesde(dia, necesarios) {
 			return true
 		}
 	}
 
-	huecos[indice].cubiertoPor = ""
+	huecos[elegido].cubiertoPor = ""
 
 	return false
 }
